@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Obfuscator>
+  <Var name="InPath" value="$(InPath)" />
+  <Var name="OutPath" value="$(OutPath)" />
+  <Var name="KeepPublicApi" value="false" />
+  <Var name="HidePrivateApi" value="true" />
+  <Var name="RenameProperties" value="true" />
+  <Var name="RenameEvents" value="true" />
+  <Var name="RenameFields" value="true" />
+  <Var name="UseUnicodeNames" value="true" />
+  <Var name="HideStrings" value="true" />
+  <Var name="OptimizeMethods" value="true" />
+  <Var name="SuppressIldasm" value="true" />
+
+  <Module file="$(InPath)\StardewModManager.Core.dll">
+    <!-- Giữ tên property DTO để System.Text.Json serialize/deserialize chính xác -->
+    <SkipNamespace name="StardewModManager.Core.Models" />
+  </Module>
+
+  <Module file="$(InPath)\StardewModManager.App.dll" />
+</Obfuscator>

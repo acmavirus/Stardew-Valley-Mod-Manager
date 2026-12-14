@@ -1,0 +1,40 @@
+# Build & Publish outputs
+bin/
+obj/
+publish/
+out/
+*.pdb
+
+# Visual Studio / Rider / VS Code
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+*.DotSettings.user
+
+# Test & Logs
+TestResults/
+coverage/
+*.trx
+*.log
+
+# Secrets & Local Environment (NEVER commit)
+.env
+.env.*
+!.env.example
+SigningMaterial.Generated.cs
+
+# Local DB & Node artifacts (if any)
+node_modules/
+data/
+*.db
+*.db-shm
+*.db-wal
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini

@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/StardewModManager.App/StardewModManager.App.csproj" />
+    <Project Path="src/StardewModManager.Core/StardewModManager.Core.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/StardewModManager.Tests/StardewModManager.Tests.csproj" />
+  </Folder>
+</Solution>
