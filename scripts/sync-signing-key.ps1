@@ -1,7 +1,7 @@
 param(
     [string]$Secret = "",
-    [string]$ServerEnvPath = (Join-Path $PSScriptRoot "..\api.thuc.app\.env"),
-    [string]$GeneratedCsPath = (Join-Path $PSScriptRoot "..\src\StardewModManager.Core\Services\SigningMaterial.Generated.cs")
+    [string]$ServerEnvPath = ([System.IO.Path]::Combine($PSScriptRoot, "..", "api.thuc.app", ".env")),
+    [string]$GeneratedCsPath = ([System.IO.Path]::Combine($PSScriptRoot, "..", "src", "StardewModManager.Core", "Services", "SigningMaterial.Generated.cs"))
 )
 
 $ErrorActionPreference = "Stop"

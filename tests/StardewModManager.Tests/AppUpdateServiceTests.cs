@@ -56,6 +56,31 @@ public sealed class AppUpdateServiceTests
                           "url": "https://github.com/acmavirus/Stardew-Valley-Mod-Manager/releases/download/v1.3.0/StardewValleyModManager-v1.3.0-win-x64-setup.exe",
                           "sizeBytes": 52428800,
                           "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+                        },
+                        "StardewValleyModManager-v1.3.0-win-arm64-setup.exe": {
+                          "url": "https://github.com/acmavirus/Stardew-Valley-Mod-Manager/releases/download/v1.3.0/StardewValleyModManager-v1.3.0-win-arm64-setup.exe",
+                          "sizeBytes": 52428800,
+                          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+                        },
+                        "StardewValleyModManager-v1.3.0-macos-arm64.dmg": {
+                          "url": "https://github.com/acmavirus/Stardew-Valley-Mod-Manager/releases/download/v1.3.0/StardewValleyModManager-v1.3.0-macos-arm64.dmg",
+                          "sizeBytes": 52428800,
+                          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+                        },
+                        "StardewValleyModManager-v1.3.0-macos-x64.dmg": {
+                          "url": "https://github.com/acmavirus/Stardew-Valley-Mod-Manager/releases/download/v1.3.0/StardewValleyModManager-v1.3.0-macos-x64.dmg",
+                          "sizeBytes": 52428800,
+                          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+                        },
+                        "StardewValleyModManager-v1.3.0-linux-x64.AppImage": {
+                          "url": "https://github.com/acmavirus/Stardew-Valley-Mod-Manager/releases/download/v1.3.0/StardewValleyModManager-v1.3.0-linux-x64.AppImage",
+                          "sizeBytes": 52428800,
+                          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+                        },
+                        "StardewValleyModManager-v1.3.0-linux-arm64.deb": {
+                          "url": "https://github.com/acmavirus/Stardew-Valley-Mod-Manager/releases/download/v1.3.0/StardewValleyModManager-v1.3.0-linux-arm64.deb",
+                          "sizeBytes": 52428800,
+                          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
                         }
                       }
                     }
