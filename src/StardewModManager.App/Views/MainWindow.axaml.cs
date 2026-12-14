@@ -1,3 +1,4 @@
+using System.Reflection;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -26,9 +27,13 @@ public partial class MainWindow : Window
     private readonly ModZipInstallerService _zipInstallerService = new();
     private readonly EnvConfigLoader _envConfig;
     private readonly NexusModsService _nexusService;
+    private readonly AppUpdateService _appUpdateService;
     private readonly GameLauncherService _gameLauncher = new();
+    private readonly string _currentAppVersion;
 
     private AppSettings _settings = new();
+    private AppUpdateCheckResult? _latestAppUpdate;
+    private bool _isCheckingAppUpdate;
     private List<ModEntry> _allMods = new();
     private List<ModEntry> _filteredMods = new();
     private HashSet<int> _installedNexusIds = new();
@@ -61,6 +66,9 @@ public partial class MainWindow : Window
 
         _envConfig = new EnvConfigLoader();
         _nexusService = new NexusModsService(envConfig: _envConfig);
+        _appUpdateService = new AppUpdateService(backendApiService: _nexusService);
+        _currentAppVersion = ResolveCurrentAppVersion();
+        BtnCheckAppUpdate.Content = $"v{_currentAppVersion} • Cập nhật app";
 
         WireEvents();
         Opened += async (_, _) => await LoadInitialStateAsync();
@@ -75,6 +83,11 @@ public partial class MainWindow : Window
         BtnBrowseMods.Click += async (_, _) => await ChooseModsFolderAsync();
         BtnOpenMods.Click += async (_, _) => await OpenModsFolderAsync();
         BtnRefresh.Click += async (_, _) => await RefreshModsAsync();
+
+        // App update buttons
+        BtnCheckAppUpdate.Click += async (_, _) => await CheckAppUpdateAsync(interactive: true);
+        BtnBannerUpdateNow.Click += async (_, _) => await OpenAppUpdateDialogAsync();
+        BtnBannerDismiss.Click += (_, _) => AppUpdateBanner.IsVisible = false;
 
         // Tab buttons
         BtnTabInstalled.Click += async (_, _) => await SwitchTabAsync(showDiscover: false);
@@ -215,7 +228,7 @@ public partial class MainWindow : Window
 
         UpdateModsPathDisplay();
         await RefreshModsAsync();
-        _ = CheckAppVersionSilentlyAsync();
+        _ = CheckAppUpdateAsync(interactive: false);
     }
 
     private void UpdateModsPathDisplay()
@@ -1552,19 +1565,97 @@ public partial class MainWindow : Window
         }
     }
 
-    private async Task CheckAppVersionSilentlyAsync()
+    private async Task CheckAppUpdateAsync(bool interactive)
     {
-        var info = await _nexusService.GetAppVersionAsync();
-        if (info is null || string.IsNullOrWhiteSpace(info.LatestVersion))
+        if (_isCheckingAppUpdate)
             return;
 
-        if (Version.TryParse(info.LatestVersion, out var latest) &&
-            Version.TryParse(CurrentAppVersion, out var current) &&
-            latest > current)
+        _isCheckingAppUpdate = true;
+        BtnCheckAppUpdate.IsEnabled = false;
+        if (interactive)
+            SetStatusMessage("Đang kiểm tra phiên bản ứng dụng mới...");
+
+        try
         {
-            Dispatcher.UIThread.Post(() =>
-                SetStatusMessage($"Đã có phiên bản Stardew Valley Mod Manager mới: v{info.LatestVersion}!"));
+            var result = await _appUpdateService.CheckForUpdateAsync(_currentAppVersion);
+            _latestAppUpdate = result;
+
+            if (!string.IsNullOrWhiteSpace(result.ErrorMessage))
+            {
+                if (interactive)
+                {
+                    SetStatusMessage(result.ErrorMessage);
+                    await StardewMessageDialog.ShowInfoAsync(this, "Kiểm tra cập nhật ứng dụng", result.ErrorMessage);
+                }
+                return;
+            }
+
+            if (result.IsUpdateAvailable)
+            {
+                var isSkipped = !interactive &&
+                                string.Equals(_settings.SkippedAppVersion, result.LatestVersion, StringComparison.OrdinalIgnoreCase);
+
+                if (!isSkipped)
+                {
+                    AppUpdateBannerText.Text = $"★ Đã có phiên bản Stardew Valley Mod Manager v{result.LatestVersion} (đang dùng v{_currentAppVersion})";
+                    AppUpdateBanner.IsVisible = true;
+                }
+
+                SetStatusMessage($"Đã có phiên bản ứng dụng mới: v{result.LatestVersion}!");
+
+                if (interactive)
+                    await OpenAppUpdateDialogAsync();
+            }
+            else if (interactive)
+            {
+                AppUpdateBanner.IsVisible = false;
+                SetStatusMessage($"Bạn đang sử dụng phiên bản mới nhất (v{_currentAppVersion}).");
+                await StardewMessageDialog.ShowInfoAsync(
+                    this,
+                    "Ứng dụng đã là bản mới nhất",
+                    $"Stardew Valley Mod Manager v{_currentAppVersion} hiện là phiên bản mới nhất.");
+            }
         }
+        finally
+        {
+            BtnCheckAppUpdate.IsEnabled = true;
+            _isCheckingAppUpdate = false;
+        }
+    }
+
+    private async Task OpenAppUpdateDialogAsync()
+    {
+        if (_latestAppUpdate is null || !_latestAppUpdate.IsUpdateAvailable)
+        {
+            await CheckAppUpdateAsync(interactive: true);
+            return;
+        }
+
+        var dialog = new AppUpdateWindow(_appUpdateService, _latestAppUpdate);
+        await dialog.ShowDialog(this);
+
+        if (dialog.ShouldSkipThisVersion)
+        {
+            _settings.SkippedAppVersion = _latestAppUpdate.LatestVersion;
+            SaveSettingsSilently();
+            AppUpdateBanner.IsVisible = false;
+            SetStatusMessage($"Đã bỏ qua thông báo cho phiên bản v{_latestAppUpdate.LatestVersion}.");
+        }
+        else if (dialog.ShouldCloseMainApp)
+        {
+            Close();
+        }
+    }
+
+    private static string ResolveCurrentAppVersion()
+    {
+        var asm = Assembly.GetEntryAssembly() ?? Assembly.GetExecutingAssembly();
+        var infoVer = asm.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;
+        if (!string.IsNullOrWhiteSpace(infoVer))
+            return AppUpdateService.NormalizeVersion(infoVer);
+
+        var ver = asm.GetName().Version;
+        return ver is not null ? AppUpdateService.NormalizeVersion(ver.ToString()) : CurrentAppVersion;
     }
 
     #endregion

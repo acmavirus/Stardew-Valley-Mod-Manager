@@ -1,4 +1,4 @@
-﻿; Inno Setup 6 Script - Stardew Valley Mod Manager (Windows x64 / arm64)
+; Inno Setup 6 Script - Stardew Valley Mod Manager (Windows x64 / arm64)
 #ifndef MyAppVersion
   #define MyAppVersion "1.2.0"
 #endif

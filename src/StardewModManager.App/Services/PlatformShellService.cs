@@ -118,6 +118,68 @@ public static class PlatformShellService
         }
     }
 
+    public static bool LaunchDownloadedInstaller(string installerPath)
+    {
+        if (!File.Exists(installerPath))
+            throw new FileNotFoundException("Không tìm thấy tệp cài đặt đã tải về.", installerPath);
+
+        var ext = Path.GetExtension(installerPath).ToLowerInvariant();
+
+        if (OperatingSystem.IsWindows())
+        {
+            if (ext == ".exe")
+            {
+                Process.Start(new ProcessStartInfo
+                {
+                    FileName = installerPath,
+                    UseShellExecute = true
+                });
+                return true; // Đóng app hiện tại để trình cài đặt nâng cấp đè sạch sẽ
+            }
+
+            if (ext == ".msi")
+            {
+                Process.Start(new ProcessStartInfo
+                {
+                    FileName = "msiexec.exe",
+                    Arguments = $"/i \"{installerPath}\"",
+                    UseShellExecute = true
+                });
+                return true;
+            }
+
+            OpenFolder(Path.GetDirectoryName(installerPath)!);
+            return false;
+        }
+
+        if (OperatingSystem.IsMacOS())
+        {
+            Process.Start(new ProcessStartInfo
+            {
+                FileName = "open",
+                ArgumentList = { installerPath },
+                UseShellExecute = false
+            });
+            return false;
+        }
+
+        if (OperatingSystem.IsLinux())
+        {
+            if (ext == ".appimage")
+            {
+                EnsureUnixExecutable(installerPath);
+                OpenFolder(Path.GetDirectoryName(installerPath)!);
+                return false;
+            }
+
+            OpenFolder(Path.GetDirectoryName(installerPath)!);
+            return false;
+        }
+
+        OpenFolder(Path.GetDirectoryName(installerPath)!);
+        return false;
+    }
+
     public static void DeleteDirectorySafely(string folderPath)
     {
         if (!Directory.Exists(folderPath))
