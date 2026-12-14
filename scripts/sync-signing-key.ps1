@@ -1,60 +1,70 @@
 param(
+    [string]$Secret = "",
     [string]$ServerEnvPath = (Join-Path $PSScriptRoot "..\api.thuc.app\.env"),
     [string]$GeneratedCsPath = (Join-Path $PSScriptRoot "..\src\StardewModManager.Core\Services\SigningMaterial.Generated.cs")
 )
 
 $ErrorActionPreference = "Stop"
 
-if (-not (Test-Path $ServerEnvPath)) {
-    throw "Khong tim thay tep .env cua server tai: $ServerEnvPath"
+# 1. Uu tien lay secret tu tham so hoac bien moi truong (dung cho GitHub Actions / CI)
+if ([string]::IsNullOrWhiteSpace($Secret)) {
+    $Secret = $env:APP_CLIENT_SECRET
 }
 
-$lines = Get-Content -Path $ServerEnvPath
-$secretLine = $lines | Where-Object { $_ -match '^\s*APP_CLIENT_SECRET\s*=' } | Select-Object -First 1
-$secret = ""
-
-if ($secretLine) {
-    $secret = ($secretLine -replace '^\s*APP_CLIENT_SECRET\s*=\s*', '').Trim().Trim('"').Trim("'")
-}
-
-if ([string]::IsNullOrWhiteSpace($secret)) {
-    $rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
-    $rngBytes = New-Object byte[] 32
-    $rng.GetBytes($rngBytes)
-    $rng.Dispose()
-    $secret = ([System.BitConverter]::ToString($rngBytes) -replace '-', '').ToLowerInvariant()
-
-    $updated = New-Object System.Collections.Generic.List[string]
-    $hasReq = $false
-    $hasSec = $false
-    $hasCors = $false
-
-    foreach ($line in $lines) {
-        if ($line -match '^\s*REQUIRE_CLIENT_SIGNATURE\s*=') {
-            $updated.Add("REQUIRE_CLIENT_SIGNATURE=true")
-            $hasReq = $true
-        } elseif ($line -match '^\s*APP_CLIENT_SECRET\s*=') {
-            $updated.Add("APP_CLIENT_SECRET=$secret")
-            $hasSec = $true
-        } elseif ($line -match '^\s*CORS_ORIGIN\s*=') {
-            $updated.Add("CORS_ORIGIN=none")
-            $hasCors = $true
-        } else {
-            $updated.Add($line)
-        }
+if (-not [string]::IsNullOrWhiteSpace($Secret)) {
+    $Secret = $Secret.Trim().Trim('"').Trim("'")
+    Write-Output "Using APP_CLIENT_SECRET from environment/parameter"
+} else {
+    # 2. Fallback doc tu tep .env cuc bo khi build tren may dev
+    if (-not (Test-Path $ServerEnvPath)) {
+        throw "Thieu bien moi truong APP_CLIENT_SECRET va khong tim thay tep .env tai: $ServerEnvPath"
     }
 
-    if (-not $hasCors) { $updated.Add("CORS_ORIGIN=none") }
-    if (-not $hasReq) { $updated.Add("REQUIRE_CLIENT_SIGNATURE=true") }
-    if (-not $hasSec) { $updated.Add("APP_CLIENT_SECRET=$secret") }
+    $lines = Get-Content -Path $ServerEnvPath
+    $secretLine = $lines | Where-Object { $_ -match '^\s*APP_CLIENT_SECRET\s*=' } | Select-Object -First 1
+    if ($secretLine) {
+        $Secret = ($secretLine -replace '^\s*APP_CLIENT_SECRET\s*=\s*', '').Trim().Trim('"').Trim("'")
+    }
 
-    [System.IO.File]::WriteAllLines($ServerEnvPath, $updated, [System.Text.UTF8Encoding]::new($false))
-    Write-Output "Generated new APP_CLIENT_SECRET in api.thuc.app/.env"
-} else {
-    Write-Output "Reusing existing APP_CLIENT_SECRET from api.thuc.app/.env"
+    if ([string]::IsNullOrWhiteSpace($Secret)) {
+        $rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+        $rngBytes = New-Object byte[] 32
+        $rng.GetBytes($rngBytes)
+        $rng.Dispose()
+        $Secret = ([System.BitConverter]::ToString($rngBytes) -replace '-', '').ToLowerInvariant()
+
+        $updated = New-Object System.Collections.Generic.List[string]
+        $hasReq = $false
+        $hasSec = $false
+        $hasCors = $false
+
+        foreach ($line in $lines) {
+            if ($line -match '^\s*REQUIRE_CLIENT_SIGNATURE\s*=') {
+                $updated.Add("REQUIRE_CLIENT_SIGNATURE=true")
+                $hasReq = $true
+            } elseif ($line -match '^\s*APP_CLIENT_SECRET\s*=') {
+                $updated.Add("APP_CLIENT_SECRET=$Secret")
+                $hasSec = $true
+            } elseif ($line -match '^\s*CORS_ORIGIN\s*=') {
+                $updated.Add("CORS_ORIGIN=none")
+                $hasCors = $true
+            } else {
+                $updated.Add($line)
+            }
+        }
+
+        if (-not $hasCors) { $updated.Add("CORS_ORIGIN=none") }
+        if (-not $hasReq) { $updated.Add("REQUIRE_CLIENT_SIGNATURE=true") }
+        if (-not $hasSec) { $updated.Add("APP_CLIENT_SECRET=$Secret") }
+
+        [System.IO.File]::WriteAllLines($ServerEnvPath, $updated, [System.Text.UTF8Encoding]::new($false))
+        Write-Output "Generated new APP_CLIENT_SECRET in local server .env"
+    } else {
+        Write-Output "Reusing existing APP_CLIENT_SECRET from local server .env"
+    }
 }
 
-$secretBytes = [System.Text.Encoding]::UTF8.GetBytes($secret)
+$secretBytes = [System.Text.Encoding]::UTF8.GetBytes($Secret)
 $rng2 = [System.Security.Cryptography.RandomNumberGenerator]::Create()
 $maskBytes = New-Object byte[] $secretBytes.Length
 $rng2.GetBytes($maskBytes)

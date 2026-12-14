@@ -1,0 +1,114 @@
+name: Build & Publish Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Tên tag phát hành (ví dụ: v1.2.0)'
+        required: true
+        default: 'v1.2.0'
+      prerelease:
+        description: 'Đánh dấu là bản thử nghiệm (Pre-release)'
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+jobs:
+  release-windows:
+    name: Build & Release (Windows x64)
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Determine release tag & version
+        id: meta
+        shell: pwsh
+        run: |
+          if ("${{ github.event_name }}" -eq "workflow_dispatch") {
+            $tag = "${{ inputs.tag }}".Trim()
+          } else {
+            $tag = "${{ github.ref_name }}".Trim()
+          }
+          if (-not $tag.StartsWith("v")) {
+            $tag = "v$tag"
+          }
+          $ver = $tag.TrimStart("v")
+          if ($ver -notmatch '^\d+\.\d+\.\d+') {
+            throw "Tag không hợp lệ: '$tag'. Hãy dùng định dạng SemVer như v1.2.0"
+          }
+          echo "tag=$tag" >> $env:GITHUB_OUTPUT
+          echo "version=$ver" >> $env:GITHUB_OUTPUT
+          Write-Output "Release Tag: $tag | Version: $ver"
+
+      - name: Verify APP_CLIENT_SECRET is configured
+        shell: pwsh
+        env:
+          APP_CLIENT_SECRET: ${{ secrets.APP_CLIENT_SECRET }}
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:APP_CLIENT_SECRET)) {
+            throw "Thiếu GitHub Secret 'APP_CLIENT_SECRET'. Hãy vào Settings -> Secrets and variables -> Actions -> New repository secret để thêm APP_CLIENT_SECRET (trùng với giá trị trong /opt/api.thuc.app/.env trên VPS)."
+          }
+          Write-Output "APP_CLIENT_SECRET verified (present)."
+
+      - name: Setup .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Build & Obfuscate Standalone Package (Self-Contained win-x64)
+        shell: pwsh
+        env:
+          APP_CLIENT_SECRET: ${{ secrets.APP_CLIENT_SECRET }}
+        run: |
+          $tag = "${{ steps.meta.outputs.tag }}"
+          $ver = "${{ steps.meta.outputs.version }}"
+          $outZip = Join-Path $PWD "release-assets\StardewValleyModManager-$tag-win-x64-standalone.zip"
+          & .\scripts\publish-release.ps1 -Version $ver -SelfContained -OutputZipPath $outZip
+
+      - name: Build & Obfuscate Portable Package (Framework-Dependent win-x64)
+        shell: pwsh
+        env:
+          APP_CLIENT_SECRET: ${{ secrets.APP_CLIENT_SECRET }}
+        run: |
+          $tag = "${{ steps.meta.outputs.tag }}"
+          $ver = "${{ steps.meta.outputs.version }}"
+          $outZip = Join-Path $PWD "release-assets\StardewValleyModManager-$tag-win-x64-portable.zip"
+          & .\scripts\publish-release.ps1 -Version $ver -SkipTests -OutputZipPath $outZip
+
+      - name: Generate SHA256SUMS.txt
+        shell: pwsh
+        run: |
+          $files = Get-ChildItem -Path "release-assets\*.zip" | Sort-Object Name
+          $lines = foreach ($f in $files) {
+            $hash = (Get-FileHash -Path $f.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+            "$hash  $($f.Name)"
+          }
+          $outFile = "release-assets\SHA256SUMS.txt"
+          [System.IO.File]::WriteAllLines((Join-Path $PWD $outFile), $lines, [System.Text.UTF8Encoding]::new($false))
+          Get-Content $outFile
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.meta.outputs.tag }}
+          name: Stardew Valley Mod Manager ${{ steps.meta.outputs.tag }}
+          prerelease: ${{ inputs.prerelease || contains(steps.meta.outputs.tag, '-') }}
+          generate_release_notes: true
+          body: |
+            ## Stardew Valley Mod Manager ${{ steps.meta.outputs.tag }}
+
+            ### Hướng dẫn chọn bản tải về (Windows 64-bit)
+            - **`...-win-x64-standalone.zip`** *(Khuyên dùng)*: Đã tích hợp sẵn .NET 8 Runtime — tải về, giải nén và mở `StardewModManager.App.exe` để dùng ngay.
+            - **`...-win-x64-portable.zip`**: Bản siêu nhẹ dành cho máy đã cài sẵn [.NET 8 Desktop Runtime](https://dotnet.microsoft.com/en-us/download/dotnet/8.0).
+            - **`SHA256SUMS.txt`**: Mã kiểm tra toàn vẹn tệp tải về.
+          files: |
+            release-assets/*.zip
+            release-assets/SHA256SUMS.txt
