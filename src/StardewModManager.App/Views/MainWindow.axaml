@@ -1,0 +1,508 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="StardewModManager.App.Views.MainWindow"
+        Title="Stardew Valley Mod Manager"
+        Icon="avares://StardewModManager.App/Assets/app.ico"
+        Width="1240"
+        Height="780"
+        MinWidth="1040"
+        MinHeight="660"
+        WindowStartupLocation="CenterScreen"
+        Background="{StaticResource WoodBackdropBrush}"
+        DragDrop.AllowDrop="True">
+
+  <Grid>
+    <DockPanel LastChildFill="True">
+
+      <!-- 1. Header gỗ phía trên -->
+      <Border DockPanel.Dock="Top"
+              Background="{StaticResource WoodHeaderBrush}"
+              BorderBrush="{StaticResource WoodDarkBorderBrush}"
+              BorderThickness="0,0,0,2"
+              Padding="16,12">
+        <Grid ColumnDefinitions="Auto,*,Auto" VerticalAlignment="Center">
+          <Image Grid.Column="0"
+                 Source="avares://StardewModManager.App/Assets/app.png"
+                 Width="42"
+                 Height="42"
+                 Margin="0,0,12,0"
+                 VerticalAlignment="Center" />
+
+          <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,12,0">
+            <TextBlock Text="Stardew Valley Mod Manager"
+                       FontSize="20"
+                       FontWeight="Bold"
+                       Foreground="{StaticResource InkOnWoodBrush}" />
+            <TextBlock x:Name="ModsPathText"
+                       Text="Thư mục Mods: Đang kiểm tra..."
+                       FontSize="12"
+                       Foreground="{StaticResource InkOnWoodMutedBrush}"
+                       TextTrimming="CharacterEllipsis"
+                       Margin="0,2,0,0" />
+          </StackPanel>
+
+          <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+            <Button x:Name="BtnPlayGame" Content="▶ Chơi game" Classes="stardew leaf" />
+            <Button x:Name="BtnAutoDetect" Content="Tự động tìm" Classes="stardew gold" />
+            <Button x:Name="BtnBrowseMods" Content="Chọn thư mục..." Classes="stardew wood" />
+            <Button x:Name="BtnOpenMods" Content="Mở thư mục" Classes="stardew wood" />
+            <Button x:Name="BtnRefresh" Content="Làm mới" Classes="stardew wood" />
+          </StackPanel>
+        </Grid>
+      </Border>
+
+      <!-- 2. Footer gỗ trạng thái -->
+      <Border DockPanel.Dock="Bottom"
+              Background="{StaticResource WoodFooterBrush}"
+              BorderBrush="{StaticResource WoodDarkBorderBrush}"
+              BorderThickness="0,2,0,0"
+              Padding="16,7">
+        <Grid ColumnDefinitions="*,Auto">
+          <TextBlock x:Name="StatusMessageText"
+                     Grid.Column="0"
+                     Text="Sẵn sàng."
+                     FontSize="12"
+                     Foreground="{StaticResource InkOnWoodBrush}"
+                     TextTrimming="CharacterEllipsis"
+                     VerticalAlignment="Center" />
+          <TextBlock x:Name="StatusStatsText"
+                     Grid.Column="1"
+                     Text="Tổng: 0  •  Đang bật: 0  •  Đang tắt: 0"
+                     FontSize="12"
+                     FontWeight="SemiBold"
+                     Foreground="{StaticResource InkOnWoodMutedBrush}"
+                     Margin="12,0,0,0"
+                     VerticalAlignment="Center" />
+        </Grid>
+      </Border>
+
+      <!-- 3. Thanh chuyển Tab -->
+      <Border DockPanel.Dock="Top"
+              Background="{StaticResource WoodBackdropBrush}"
+              Padding="14,10,14,4">
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <Button x:Name="BtnTabInstalled" Content="Mod đã cài (0)" Classes="stardew gold" MinWidth="154" />
+          <Button x:Name="BtnTabDiscover" Content="Khám phá Mod (Nexus Mods)" Classes="stardew wood" MinWidth="220" />
+        </StackPanel>
+      </Border>
+
+      <!-- 4. Nội dung chính (2 Tab) -->
+      <Grid Margin="14,4,14,10">
+
+        <!-- TAB 1: MOD ĐÃ CÀI -->
+        <DockPanel x:Name="InstalledTabPanel" LastChildFill="True">
+          <!-- Thanh công cụ tìm kiếm & lọc -->
+          <Border DockPanel.Dock="Top" Classes="parchment-outer" Margin="0,0,0,10">
+            <Border Classes="parchment-inner" Padding="12,10">
+              <StackPanel Spacing="8">
+                <Grid ColumnDefinitions="*,Auto,160,Auto,Auto">
+                  <TextBox x:Name="InstalledSearchBox"
+                           Grid.Column="0"
+                           Classes="stardew-input"
+                           Watermark="Tìm theo tên mod, tác giả, mã mod, thư mục..."
+                           Margin="0,0,10,0" />
+                  <TextBlock Grid.Column="1"
+                             Text="Sắp xếp:"
+                             FontSize="12"
+                             FontWeight="SemiBold"
+                             Foreground="{StaticResource InkSecondaryBrush}"
+                             VerticalAlignment="Center"
+                             Margin="0,0,6,0" />
+                  <ComboBox x:Name="SortComboBox"
+                            Grid.Column="2"
+                            Classes="stardew-combo"
+                            SelectedIndex="0"
+                            HorizontalAlignment="Stretch"
+                            Margin="0,0,10,0">
+                    <ComboBoxItem Content="Tên A → Z" />
+                    <ComboBoxItem Content="Tên Z → A" />
+                    <ComboBoxItem Content="Tác giả A → Z" />
+                    <ComboBoxItem Content="Đang bật trước" />
+                  </ComboBox>
+                  <Button x:Name="BtnCheckUpdates"
+                          Grid.Column="3"
+                          Content="Kiểm tra cập nhật"
+                          Classes="stardew parchment"
+                          Margin="0,0,8,0" />
+                  <Button x:Name="BtnInstallZip"
+                          Grid.Column="4"
+                          Content="+ Cài Mod (.zip)"
+                          Classes="stardew gold" />
+                </Grid>
+
+                <Grid ColumnDefinitions="*,Auto">
+                  <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="6">
+                    <Button x:Name="BtnFilterAll" Content="Tất cả (0)" Classes="chip-active" />
+                    <Button x:Name="BtnFilterEnabled" Content="Đang bật (0)" Classes="chip" />
+                    <Button x:Name="BtnFilterDisabled" Content="Đang tắt (0)" Classes="chip" />
+                    <Button x:Name="BtnFilterWarnings" Content="Cảnh báo (0)" Classes="chip" />
+                  </StackPanel>
+                  <TextBlock Grid.Column="1"
+                             Text="Mẹo: Kéo thả tệp .zip (mod, SMAPI hoặc XNB) vào cửa sổ để cài nhanh"
+                             FontSize="12"
+                             Foreground="{StaticResource InkSecondaryBrush}"
+                             VerticalAlignment="Center" />
+                </Grid>
+              </StackPanel>
+            </Border>
+          </Border>
+
+          <!-- Chia đôi 60% Danh sách / 40% Chi tiết -->
+          <Grid ColumnDefinitions="6*,10,4*">
+            <!-- Trái: Danh sách mod -->
+            <Border Grid.Column="0" Classes="parchment-outer">
+              <Border Classes="parchment-inner">
+                <DockPanel LastChildFill="True">
+                  <Border DockPanel.Dock="Top"
+                          BorderBrush="{StaticResource DividerBrush}"
+                          BorderThickness="0,0,0,1"
+                          Padding="2,0,2,8"
+                          Margin="0,0,0,6">
+                    <Grid ColumnDefinitions="*,Auto">
+                      <TextBlock Text="Danh sách Mod"
+                                 FontSize="15"
+                                 FontWeight="Bold"
+                                 Foreground="{StaticResource InkPrimaryBrush}" />
+                      <TextBlock x:Name="InstalledCountText"
+                                 Grid.Column="1"
+                                 Text="0 mod"
+                                 FontSize="12"
+                                 FontWeight="SemiBold"
+                                 Foreground="{StaticResource InkSecondaryBrush}"
+                                 VerticalAlignment="Center" />
+                    </Grid>
+                  </Border>
+
+                  <Grid>
+                    <ListBox x:Name="InstalledModList" Classes="stardew-list" />
+
+                    <!-- Trạng thái Loading / Empty / Error -->
+                    <StackPanel x:Name="InstalledStatePanel"
+                                IsVisible="False"
+                                VerticalAlignment="Center"
+                                HorizontalAlignment="Center"
+                                MaxWidth="440"
+                                Spacing="10">
+                      <TextBlock x:Name="InstalledStateTitle"
+                                 FontSize="17"
+                                 FontWeight="Bold"
+                                 Foreground="{StaticResource InkPrimaryBrush}"
+                                 TextAlignment="Center"
+                                 TextWrapping="Wrap" />
+                      <TextBlock x:Name="InstalledStateDesc"
+                                 FontSize="13"
+                                 Foreground="{StaticResource InkSecondaryBrush}"
+                                 TextAlignment="Center"
+                                 TextWrapping="Wrap" />
+                      <Button x:Name="InstalledStateBtn"
+                              Classes="stardew gold"
+                              HorizontalAlignment="Center"
+                              MinWidth="160"
+                              IsVisible="False" />
+                    </StackPanel>
+                  </Grid>
+                </DockPanel>
+              </Border>
+            </Border>
+
+            <!-- Phải: Chi tiết mod đã cài -->
+            <Border Grid.Column="2" Classes="parchment-outer">
+              <Border Classes="parchment-card-inner">
+                <DockPanel LastChildFill="True">
+                  <Border DockPanel.Dock="Top"
+                          BorderBrush="{StaticResource DividerBrush}"
+                          BorderThickness="0,0,0,1"
+                          Padding="2,0,2,8"
+                          Margin="0,0,0,8">
+                    <TextBlock Text="Chi tiết Mod"
+                               FontSize="15"
+                               FontWeight="Bold"
+                               Foreground="{StaticResource InkPrimaryBrush}" />
+                  </Border>
+
+                  <Grid>
+                    <TextBlock x:Name="InstalledDetailEmptyText"
+                               Text="Chọn một mod ở danh sách bên trái&#x0a;để xem chi tiết và thao tác."
+                               FontSize="13"
+                               Foreground="{StaticResource InkSecondaryBrush}"
+                               TextAlignment="Center"
+                               VerticalAlignment="Center"
+                               HorizontalAlignment="Center" />
+
+                    <ScrollViewer x:Name="InstalledDetailScroll" IsVisible="False">
+                      <StackPanel Spacing="10" Margin="0,0,6,8">
+                        <TextBlock x:Name="DetailNameText"
+                                   FontSize="18"
+                                   FontWeight="Bold"
+                                   Foreground="{StaticResource InkPrimaryBrush}"
+                                   TextWrapping="Wrap" />
+                        <TextBlock x:Name="DetailSubText"
+                                   FontSize="12.5"
+                                   Foreground="{StaticResource InkSecondaryBrush}"
+                                   TextWrapping="Wrap" />
+
+                        <Border x:Name="DetailStatusBadge"
+                                HorizontalAlignment="Left"
+                                CornerRadius="5"
+                                BorderThickness="1"
+                                Padding="10,4">
+                          <TextBlock x:Name="DetailStatusText" FontSize="12" FontWeight="SemiBold" />
+                        </Border>
+
+                        <WrapPanel Orientation="Horizontal">
+                          <Button x:Name="BtnDetailToggle" Content="Tắt Mod" Classes="stardew parchment" Margin="0,0,8,6" />
+                          <Button x:Name="BtnDetailUpdate" Content="Cập nhật" Classes="stardew gold" Margin="0,0,8,6" IsVisible="False" />
+                          <Button x:Name="BtnDetailOpenFolder" Content="Mở thư mục" Classes="stardew parchment" Margin="0,0,8,6" />
+                          <Button x:Name="BtnDetailDelete" Content="Gỡ cài đặt" Classes="stardew berry" Margin="0,0,0,6" />
+                        </WrapPanel>
+
+                        <Border x:Name="DetailWarningBox"
+                                IsVisible="False"
+                                CornerRadius="6"
+                                BorderThickness="1.2"
+                                Padding="10,8">
+                          <TextBlock x:Name="DetailWarningText" FontSize="12.5" TextWrapping="Wrap" />
+                        </Border>
+
+                        <StackPanel Spacing="3">
+                          <TextBlock Text="Mô tả" FontSize="13" FontWeight="Bold" Foreground="{StaticResource WoodOuterBrush}" />
+                          <TextBlock x:Name="DetailDescText" FontSize="13" Foreground="{StaticResource InkPrimaryBrush}" TextWrapping="Wrap" />
+                        </StackPanel>
+
+                        <StackPanel Spacing="3">
+                          <TextBlock Text="Thông tin chi tiết" FontSize="13" FontWeight="Bold" Foreground="{StaticResource WoodOuterBrush}" />
+                          <TextBlock x:Name="DetailMetaText" FontSize="12" Foreground="{StaticResource InkSecondaryBrush}" TextWrapping="Wrap" LineHeight="19" />
+                        </StackPanel>
+
+                        <StackPanel Spacing="3">
+                          <TextBlock Text="Mod phụ thuộc" FontSize="13" FontWeight="Bold" Foreground="{StaticResource WoodOuterBrush}" />
+                          <TextBlock x:Name="DetailDepsText" FontSize="12" Foreground="{StaticResource InkSecondaryBrush}" TextWrapping="Wrap" LineHeight="19" />
+                        </StackPanel>
+                      </StackPanel>
+                    </ScrollViewer>
+                  </Grid>
+                </DockPanel>
+              </Border>
+            </Border>
+          </Grid>
+        </DockPanel>
+
+        <!-- TAB 2: KHÁM PHÁ MOD (NEXUS MODS QUA API.THUC.APP) -->
+        <DockPanel x:Name="DiscoverTabPanel" IsVisible="False" LastChildFill="True">
+          <Border DockPanel.Dock="Top" Classes="parchment-outer" Margin="0,0,0,10">
+            <Border Classes="parchment-inner" Padding="12,10">
+              <StackPanel Spacing="8">
+                <Grid ColumnDefinitions="*,Auto,Auto">
+                  <TextBox x:Name="DiscoverSearchBox"
+                           Grid.Column="0"
+                           Classes="stardew-input"
+                           Watermark="Tìm mod Stardew Valley (nhấn Enter)..."
+                           Margin="0,0,8,0" />
+                  <Button x:Name="BtnDiscoverSearch"
+                          Grid.Column="1"
+                          Content="Tìm kiếm"
+                          Classes="stardew gold"
+                          Margin="0,0,8,0" />
+                  <Button x:Name="BtnDiscoverReload"
+                          Grid.Column="2"
+                          Content="Làm mới"
+                          Classes="stardew parchment" />
+                </Grid>
+
+                <Grid ColumnDefinitions="*,Auto">
+                  <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="6">
+                    <Button x:Name="BtnSortLatest" Content="Mới đăng nhất" Classes="chip-active" />
+                    <Button x:Name="BtnSortUpdated" Content="Mới cập nhật" Classes="chip" />
+                    <Button x:Name="BtnSortPopular" Content="Tải nhiều nhất" Classes="chip" />
+                    <Button x:Name="BtnSortEndorsed" Content="Nhiều đề cử" Classes="chip" />
+                  </StackPanel>
+
+                  <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                    <Button x:Name="BtnPrevPage" Content="◀ Trước" Classes="stardew parchment" Padding="10,4" FontSize="12" IsEnabled="False" />
+                    <TextBlock x:Name="DiscoverPageText"
+                               Text="Trang 1 / 1"
+                               FontSize="12"
+                               FontWeight="SemiBold"
+                               Foreground="{StaticResource InkSecondaryBrush}"
+                               VerticalAlignment="Center" />
+                    <Button x:Name="BtnNextPage" Content="Sau ▶" Classes="stardew parchment" Padding="10,4" FontSize="12" IsEnabled="False" />
+                  </StackPanel>
+                </Grid>
+              </StackPanel>
+            </Border>
+          </Border>
+
+          <Grid ColumnDefinitions="6*,10,4*">
+            <!-- Trái: Danh sách Nexus Mods -->
+            <Border Grid.Column="0" Classes="parchment-outer">
+              <Border Classes="parchment-inner">
+                <DockPanel LastChildFill="True">
+                  <Border DockPanel.Dock="Top"
+                          BorderBrush="{StaticResource DividerBrush}"
+                          BorderThickness="0,0,0,1"
+                          Padding="2,0,2,8"
+                          Margin="0,0,0,6">
+                    <Grid ColumnDefinitions="*,Auto">
+                      <TextBlock Text="Khám phá Mod (Nexus Mods)"
+                                 FontSize="15"
+                                 FontWeight="Bold"
+                                 Foreground="{StaticResource InkPrimaryBrush}" />
+                      <TextBlock x:Name="DiscoverCountText"
+                                 Grid.Column="1"
+                                 Text=""
+                                 FontSize="12"
+                                 FontWeight="SemiBold"
+                                 Foreground="{StaticResource InkSecondaryBrush}"
+                                 VerticalAlignment="Center" />
+                    </Grid>
+                  </Border>
+
+                  <Grid>
+                    <ListBox x:Name="DiscoverModList" Classes="stardew-list" />
+
+                    <StackPanel x:Name="DiscoverStatePanel"
+                                IsVisible="False"
+                                VerticalAlignment="Center"
+                                HorizontalAlignment="Center"
+                                MaxWidth="440"
+                                Spacing="10">
+                      <TextBlock x:Name="DiscoverStateTitle"
+                                 FontSize="17"
+                                 FontWeight="Bold"
+                                 Foreground="{StaticResource InkPrimaryBrush}"
+                                 TextAlignment="Center"
+                                 TextWrapping="Wrap" />
+                      <TextBlock x:Name="DiscoverStateDesc"
+                                 FontSize="13"
+                                 Foreground="{StaticResource InkSecondaryBrush}"
+                                 TextAlignment="Center"
+                                 TextWrapping="Wrap" />
+                      <Button x:Name="DiscoverStateBtn"
+                              Classes="stardew gold"
+                              HorizontalAlignment="Center"
+                              MinWidth="140"
+                              IsVisible="False" />
+                    </StackPanel>
+                  </Grid>
+                </DockPanel>
+              </Border>
+            </Border>
+
+            <!-- Phải: Chi tiết Nexus Mod -->
+            <Border Grid.Column="2" Classes="parchment-outer">
+              <Border Classes="parchment-card-inner">
+                <DockPanel LastChildFill="True">
+                  <Border DockPanel.Dock="Top"
+                          BorderBrush="{StaticResource DividerBrush}"
+                          BorderThickness="0,0,0,1"
+                          Padding="2,0,2,8"
+                          Margin="0,0,0,8">
+                    <TextBlock Text="Thông tin Mod"
+                               FontSize="15"
+                               FontWeight="Bold"
+                               Foreground="{StaticResource InkPrimaryBrush}" />
+                  </Border>
+
+                  <Grid>
+                    <TextBlock x:Name="DiscoverDetailEmptyText"
+                               Text="Chọn một mod bên trái để xem ảnh bìa,&#x0a;mô tả chi tiết và mở trang tải."
+                               FontSize="13"
+                               Foreground="{StaticResource InkSecondaryBrush}"
+                               TextAlignment="Center"
+                               VerticalAlignment="Center"
+                               HorizontalAlignment="Center" />
+
+                    <ScrollViewer x:Name="DiscoverDetailScroll" IsVisible="False">
+                      <StackPanel Spacing="10" Margin="0,0,6,8">
+                        <Border Background="{StaticResource ParchmentInsetBrush}"
+                                BorderBrush="{StaticResource ParchmentBorderBrush}"
+                                BorderThickness="1.2"
+                                CornerRadius="6"
+                                ClipToBounds="True"
+                                Height="190">
+                          <Image x:Name="DiscoverBannerImage" Stretch="Uniform" />
+                        </Border>
+
+                        <TextBlock x:Name="DiscoverDetailName"
+                                   FontSize="18"
+                                   FontWeight="Bold"
+                                   Foreground="{StaticResource InkPrimaryBrush}"
+                                   TextWrapping="Wrap" />
+                        <TextBlock x:Name="DiscoverDetailSub"
+                                   FontSize="12.5"
+                                   Foreground="{StaticResource InkSecondaryBrush}"
+                                   TextWrapping="Wrap" />
+
+                        <Border x:Name="DiscoverInstalledBadge"
+                                IsVisible="False"
+                                Background="{StaticResource LeafFillBrush}"
+                                BorderBrush="{StaticResource LeafBorderBrush}"
+                                BorderThickness="1"
+                                CornerRadius="5"
+                                Padding="10,4"
+                                HorizontalAlignment="Left">
+                          <TextBlock Text="● Mod này đã được cài trong thư mục Mods của bạn"
+                                     FontSize="12"
+                                     FontWeight="SemiBold"
+                                     Foreground="{StaticResource LeafTextBrush}" />
+                        </Border>
+
+                        <WrapPanel Orientation="Horizontal">
+                          <Button x:Name="BtnOpenFilesPage" Content="Mở trang tải (.zip)" Classes="stardew gold" Margin="0,0,8,6" />
+                          <Button x:Name="BtnOpenModPage" Content="Xem trang Mod" Classes="stardew parchment" Margin="0,0,0,6" />
+                        </WrapPanel>
+
+                        <StackPanel Spacing="3">
+                          <TextBlock Text="Thống kê" FontSize="13" FontWeight="Bold" Foreground="{StaticResource WoodOuterBrush}" />
+                          <TextBlock x:Name="DiscoverStatsText" FontSize="12" Foreground="{StaticResource InkSecondaryBrush}" TextWrapping="Wrap" LineHeight="19" />
+                        </StackPanel>
+
+                        <StackPanel Spacing="3">
+                          <TextBlock Text="Mô tả" FontSize="13" FontWeight="Bold" Foreground="{StaticResource WoodOuterBrush}" />
+                          <TextBlock x:Name="DiscoverSummaryText" FontSize="13" Foreground="{StaticResource InkPrimaryBrush}" TextWrapping="Wrap" />
+                        </StackPanel>
+
+                        <Border Background="{StaticResource AmberFillBrush}"
+                                BorderBrush="{StaticResource AmberBorderBrush}"
+                                BorderThickness="1"
+                                CornerRadius="6"
+                                Padding="10,8">
+                          <TextBlock Text="Mẹo cài nhanh: Tải tệp .zip từ trang Files của Nexus Mods rồi kéo thả thẳng vào cửa sổ này để cài ngay vào thư mục Mods!"
+                                     FontSize="12"
+                                     Foreground="{StaticResource AmberTextBrush}"
+                                     TextWrapping="Wrap" />
+                        </Border>
+                      </StackPanel>
+                    </ScrollViewer>
+                  </Grid>
+                </DockPanel>
+              </Border>
+            </Border>
+          </Grid>
+        </DockPanel>
+      </Grid>
+    </DockPanel>
+
+    <!-- Lớp phủ kéo-thả tệp .zip -->
+    <Border x:Name="DragOverlay"
+            IsVisible="False"
+            Background="#E8F8E3B2"
+            BorderBrush="{StaticResource WoodMidBrush}"
+            BorderThickness="4"
+            Margin="16"
+            CornerRadius="12"
+            IsHitTestVisible="False">
+      <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="8">
+        <TextBlock Text="Thả tệp .zip vào đây để cài đặt Mod"
+                   FontSize="24"
+                   FontWeight="Bold"
+                   Foreground="{StaticResource InkPrimaryBrush}"
+                   TextAlignment="Center" />
+        <TextBlock Text="Hỗ trợ mod SMAPI chuẩn, bộ cài SMAPI và tự động chuyển đổi mod XNB → Content Patcher"
+                   FontSize="14"
+                   Foreground="{StaticResource InkSecondaryBrush}"
+                   TextAlignment="Center" />
+      </StackPanel>
+    </Border>
+  </Grid>
+</Window>

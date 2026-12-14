@@ -1,0 +1,54 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package Name="Stardew Valley Mod Manager"
+           Manufacturer="Stardew Valley Mod Manager"
+           Version="$(var.AppVersion)"
+           UpgradeCode="8E9D4F21-7C3B-4A12-9F5E-1B8A2D4C6E90"
+           Scope="perUser">
+
+    <MajorUpgrade DowngradeErrorMessage="Phiên bản mới hơn của Stardew Valley Mod Manager đã được cài đặt trên máy này." />
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+
+    <Icon Id="AppIcon.ico" SourceFile="$(var.IconPath)" />
+    <Property Id="ARPPRODUCTICON" Value="AppIcon.ico" />
+
+    <StandardDirectory Id="LocalAppDataFolder">
+      <Directory Id="ProgramsDir" Name="Programs">
+        <Directory Id="INSTALLFOLDER" Name="Stardew Valley Mod Manager" />
+      </Directory>
+    </StandardDirectory>
+
+    <StandardDirectory Id="ProgramMenuFolder">
+      <Directory Id="ApplicationProgramsFolder" Name="Stardew Valley Mod Manager" />
+    </StandardDirectory>
+
+    <StandardDirectory Id="DesktopFolder" />
+
+    <Component Id="ApplicationShortcuts" Directory="ApplicationProgramsFolder" Guid="B4C12E55-9A30-4D28-8E1C-6F9D3B4A7E11">
+      <Shortcut Id="StartMenuShortcut"
+                Name="Stardew Valley Mod Manager"
+                Description="Quản lý mod Stardew Valley (SMAPI)"
+                Target="[INSTALLFOLDER]StardewModManager.App.exe"
+                WorkingDirectory="INSTALLFOLDER"
+                Icon="AppIcon.ico" />
+      <Shortcut Id="DesktopShortcut"
+                Directory="DesktopFolder"
+                Name="Stardew Valley Mod Manager"
+                Description="Quản lý mod Stardew Valley (SMAPI)"
+                Target="[INSTALLFOLDER]StardewModManager.App.exe"
+                WorkingDirectory="INSTALLFOLDER"
+                Icon="AppIcon.ico" />
+      <RemoveFolder Id="CleanStartMenuFolder" Directory="ApplicationProgramsFolder" On="uninstall" />
+      <RegistryValue Root="HKCU"
+                     Key="Software\StardewValleyModManager"
+                     Name="installed"
+                     Type="integer"
+                     Value="1"
+                     KeyPath="yes" />
+    </Component>
+
+    <Feature Id="MainFeature" Title="Stardew Valley Mod Manager" Level="1">
+      <Files Directory="INSTALLFOLDER" Include="$(var.SourceDir)\**" />
+      <ComponentRef Id="ApplicationShortcuts" />
+    </Feature>
+  </Package>
+</Wix>

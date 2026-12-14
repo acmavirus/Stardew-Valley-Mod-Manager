@@ -1,0 +1,219 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="StardewModManager.App.App"
+             RequestedThemeVariant="Light">
+
+  <Application.Resources>
+    <!-- Bảng màu Stardew Valley: Khung gỗ ấm & Giấy da cổ điển -->
+    <SolidColorBrush x:Key="WoodBackdropBrush" Color="#4A2812" />
+    <SolidColorBrush x:Key="WoodHeaderBrush" Color="#582E14" />
+    <SolidColorBrush x:Key="WoodFooterBrush" Color="#442310" />
+    <SolidColorBrush x:Key="WoodDarkBorderBrush" Color="#381C0C" />
+    <SolidColorBrush x:Key="WoodOuterBrush" Color="#78421C" />
+    <SolidColorBrush x:Key="WoodMidBrush" Color="#945626" />
+    <SolidColorBrush x:Key="WoodBevelLightBrush" Color="#CF924B" />
+
+    <SolidColorBrush x:Key="ParchmentLightBrush" Color="#FDF1CE" />
+    <SolidColorBrush x:Key="ParchmentMainBrush" Color="#F8E3B2" />
+    <SolidColorBrush x:Key="ParchmentCardBrush" Color="#FCECC5" />
+    <SolidColorBrush x:Key="ParchmentInsetBrush" Color="#ECD198" />
+    <SolidColorBrush x:Key="ParchmentHoverBrush" Color="#FFF6D9" />
+    <SolidColorBrush x:Key="ParchmentSelectedBrush" Color="#FFE9A8" />
+    <SolidColorBrush x:Key="ParchmentBorderBrush" Color="#C49354" />
+    <SolidColorBrush x:Key="DividerBrush" Color="#D4B076" />
+
+    <SolidColorBrush x:Key="InkPrimaryBrush" Color="#341808" />
+    <SolidColorBrush x:Key="InkSecondaryBrush" Color="#603818" />
+    <SolidColorBrush x:Key="InkMutedBrush" Color="#74502E" />
+    <SolidColorBrush x:Key="InkOnWoodBrush" Color="#FFF4D4" />
+    <SolidColorBrush x:Key="InkOnWoodMutedBrush" Color="#F2DCAC" />
+
+    <SolidColorBrush x:Key="GoldFillBrush" Color="#F0B23E" />
+    <SolidColorBrush x:Key="GoldHoverBrush" Color="#FAC456" />
+    <SolidColorBrush x:Key="GoldPressedBrush" Color="#D6962A" />
+
+    <SolidColorBrush x:Key="LeafFillBrush" Color="#D7F0C7" />
+    <SolidColorBrush x:Key="LeafBorderBrush" Color="#3E7E36" />
+    <SolidColorBrush x:Key="LeafTextBrush" Color="#23561E" />
+    <SolidColorBrush x:Key="LeafButtonBrush" Color="#589C48" />
+    <SolidColorBrush x:Key="LeafButtonHoverBrush" Color="#68B056" />
+
+    <SolidColorBrush x:Key="StoneFillBrush" Color="#E6D9BE" />
+    <SolidColorBrush x:Key="StoneBorderBrush" Color="#8E7B5E" />
+    <SolidColorBrush x:Key="StoneTextBrush" Color="#64543E" />
+
+    <SolidColorBrush x:Key="AmberFillBrush" Color="#FDE3AE" />
+    <SolidColorBrush x:Key="AmberBorderBrush" Color="#BA6E15" />
+    <SolidColorBrush x:Key="AmberTextBrush" Color="#874805" />
+
+    <SolidColorBrush x:Key="BerryFillBrush" Color="#F9D6CE" />
+    <SolidColorBrush x:Key="BerryBorderBrush" Color="#A4382B" />
+    <SolidColorBrush x:Key="BerryTextBrush" Color="#7C1E14" />
+    <SolidColorBrush x:Key="BerryButtonBrush" Color="#BA4438" />
+    <SolidColorBrush x:Key="BerryButtonHoverBrush" Color="#CE5244" />
+  </Application.Resources>
+
+  <Application.Styles>
+    <FluentTheme />
+
+    <!-- Style nút bấm Stardew Valley chuẩn: không viền xám, bo góc mịn, tương phản cao -->
+    <Style Selector="Button.stardew">
+      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="BorderThickness" Value="1.5" />
+      <Setter Property="Padding" Value="12,6" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="FontSize" Value="13" />
+      <Setter Property="Cursor" Value="Hand" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+
+    <Style Selector="Button.gold">
+      <Setter Property="Background" Value="{StaticResource GoldFillBrush}" />
+      <Setter Property="BorderBrush" Value="{StaticResource WoodDarkBorderBrush}" />
+      <Setter Property="Foreground" Value="{StaticResource InkPrimaryBrush}" />
+    </Style>
+    <Style Selector="Button.gold:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="{StaticResource GoldHoverBrush}" />
+      <Setter Property="BorderBrush" Value="{StaticResource WoodDarkBorderBrush}" />
+    </Style>
+
+    <Style Selector="Button.leaf">
+      <Setter Property="Background" Value="{StaticResource LeafButtonBrush}" />
+      <Setter Property="BorderBrush" Value="{StaticResource LeafTextBrush}" />
+      <Setter Property="Foreground" Value="#FEFAEC" />
+    </Style>
+    <Style Selector="Button.leaf:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="{StaticResource LeafButtonHoverBrush}" />
+      <Setter Property="BorderBrush" Value="{StaticResource LeafTextBrush}" />
+    </Style>
+
+    <Style Selector="Button.wood">
+      <Setter Property="Background" Value="{StaticResource WoodMidBrush}" />
+      <Setter Property="BorderBrush" Value="{StaticResource WoodDarkBorderBrush}" />
+      <Setter Property="Foreground" Value="{StaticResource InkOnWoodBrush}" />
+    </Style>
+    <Style Selector="Button.wood:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="#A86630" />
+      <Setter Property="BorderBrush" Value="{StaticResource WoodBevelLightBrush}" />
+    </Style>
+
+    <Style Selector="Button.parchment">
+      <Setter Property="Background" Value="{StaticResource ParchmentLightBrush}" />
+      <Setter Property="BorderBrush" Value="{StaticResource WoodOuterBrush}" />
+      <Setter Property="Foreground" Value="{StaticResource InkPrimaryBrush}" />
+    </Style>
+    <Style Selector="Button.parchment:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="{StaticResource ParchmentHoverBrush}" />
+      <Setter Property="BorderBrush" Value="{StaticResource WoodMidBrush}" />
+    </Style>
+
+    <Style Selector="Button.berry">
+      <Setter Property="Background" Value="{StaticResource BerryButtonBrush}" />
+      <Setter Property="BorderBrush" Value="{StaticResource BerryTextBrush}" />
+      <Setter Property="Foreground" Value="#FFF6F0" />
+    </Style>
+    <Style Selector="Button.berry:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="{StaticResource BerryButtonHoverBrush}" />
+      <Setter Property="BorderBrush" Value="{StaticResource BerryTextBrush}" />
+    </Style>
+
+    <Style Selector="Button.chip">
+      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="BorderThickness" Value="1.2" />
+      <Setter Property="Padding" Value="10,4" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Cursor" Value="Hand" />
+      <Setter Property="Background" Value="{StaticResource ParchmentCardBrush}" />
+      <Setter Property="BorderBrush" Value="{StaticResource ParchmentBorderBrush}" />
+      <Setter Property="Foreground" Value="{StaticResource InkSecondaryBrush}" />
+    </Style>
+    <Style Selector="Button.chip:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="{StaticResource ParchmentHoverBrush}" />
+    </Style>
+
+    <Style Selector="Button.chip-active">
+      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="BorderThickness" Value="1.4" />
+      <Setter Property="Padding" Value="10,4" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="FontWeight" Value="Bold" />
+      <Setter Property="Cursor" Value="Hand" />
+      <Setter Property="Background" Value="{StaticResource WoodOuterBrush}" />
+      <Setter Property="BorderBrush" Value="{StaticResource WoodDarkBorderBrush}" />
+      <Setter Property="Foreground" Value="{StaticResource InkOnWoodBrush}" />
+    </Style>
+    <Style Selector="Button.chip-active:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="{StaticResource WoodMidBrush}" />
+    </Style>
+
+    <!-- Khung giấy da viền gỗ Stardew -->
+    <Style Selector="Border.parchment-outer">
+      <Setter Property="Background" Value="{StaticResource WoodMidBrush}" />
+      <Setter Property="BorderBrush" Value="{StaticResource WoodDarkBorderBrush}" />
+      <Setter Property="BorderThickness" Value="2" />
+      <Setter Property="CornerRadius" Value="8" />
+      <Setter Property="Padding" Value="4" />
+    </Style>
+    <Style Selector="Border.parchment-inner">
+      <Setter Property="Background" Value="{StaticResource ParchmentMainBrush}" />
+      <Setter Property="BorderBrush" Value="{StaticResource WoodBevelLightBrush}" />
+      <Setter Property="BorderThickness" Value="1.5" />
+      <Setter Property="CornerRadius" Value="5" />
+      <Setter Property="Padding" Value="12" />
+    </Style>
+    <Style Selector="Border.parchment-card-inner">
+      <Setter Property="Background" Value="{StaticResource ParchmentCardBrush}" />
+      <Setter Property="BorderBrush" Value="{StaticResource WoodBevelLightBrush}" />
+      <Setter Property="BorderThickness" Value="1.5" />
+      <Setter Property="CornerRadius" Value="5" />
+      <Setter Property="Padding" Value="14" />
+    </Style>
+
+    <!-- TextBox & ComboBox nền giấy da -->
+    <Style Selector="TextBox.stardew-input">
+      <Setter Property="Background" Value="{StaticResource ParchmentLightBrush}" />
+      <Setter Property="Foreground" Value="{StaticResource InkPrimaryBrush}" />
+      <Setter Property="BorderBrush" Value="{StaticResource ParchmentBorderBrush}" />
+      <Setter Property="BorderThickness" Value="1.5" />
+      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="Padding" Value="10,6" />
+      <Setter Property="FontSize" Value="13" />
+    </Style>
+
+    <Style Selector="ComboBox.stardew-combo">
+      <Setter Property="Background" Value="{StaticResource ParchmentLightBrush}" />
+      <Setter Property="Foreground" Value="{StaticResource InkPrimaryBrush}" />
+      <Setter Property="BorderBrush" Value="{StaticResource ParchmentBorderBrush}" />
+      <Setter Property="BorderThickness" Value="1.5" />
+      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="FontSize" Value="13" />
+    </Style>
+
+    <!-- ListBoxItem trong suốt để thẻ Mod tự vẽ viền/màu nền -->
+    <Style Selector="ListBox.stardew-list">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+    </Style>
+    <Style Selector="ListBox.stardew-list ListBoxItem">
+      <Setter Property="Padding" Value="2,3" />
+      <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="ListBox.stardew-list ListBoxItem:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="ListBox.stardew-list ListBoxItem:selected /template/ ContentPresenter">
+      <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="ListBox.stardew-list ListBoxItem:pointerover Border.mod-card">
+      <Setter Property="Background" Value="{StaticResource ParchmentHoverBrush}" />
+      <Setter Property="BorderBrush" Value="{StaticResource ParchmentBorderBrush}" />
+    </Style>
+    <Style Selector="ListBox.stardew-list ListBoxItem:selected Border.mod-card">
+      <Setter Property="Background" Value="{StaticResource ParchmentSelectedBrush}" />
+      <Setter Property="BorderBrush" Value="{StaticResource WoodMidBrush}" />
+      <Setter Property="BorderThickness" Value="2" />
+    </Style>
+  </Application.Styles>
+</Application>

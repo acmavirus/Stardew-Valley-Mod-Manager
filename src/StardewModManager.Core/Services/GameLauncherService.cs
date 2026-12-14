@@ -29,7 +29,6 @@ public sealed class GameLauncherService
 
         if (!string.IsNullOrWhiteSpace(modsFolderPath))
         {
-            // Thông thường Mods nằm trực tiếp bên trong thư mục game
             var parent = Path.GetDirectoryName(
                 modsFolderPath.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
             AddCandidate(parent);
@@ -42,20 +41,34 @@ public sealed class GameLauncherService
                 AddCandidate(dir);
         }
 
-        // Ưu tiên tìm SMAPI (StardewModdingAPI.exe) trước để tải đầy đủ mod
+        var smapiNames = OperatingSystem.IsWindows()
+            ? new[] { "StardewModdingAPI.exe", "StardewModdingAPI" }
+            : new[] { "StardewModdingAPI", "StardewModdingAPI.exe" };
+
+        var vanillaNames = OperatingSystem.IsWindows()
+            ? new[] { "Stardew Valley.exe", "StardewValley" }
+            : new[] { "StardewValley", "Stardew Valley.exe" };
+
+        // Ưu tiên tìm SMAPI trước để nạp đầy đủ mod
         foreach (var dir in candidates)
         {
-            var smapiExe = Path.Combine(dir, "StardewModdingAPI.exe");
-            if (File.Exists(smapiExe))
-                return new GameLaunchTarget(smapiExe, dir, IsSmapi: true);
+            foreach (var exeName in smapiNames)
+            {
+                var path = Path.Combine(dir, exeName);
+                if (File.Exists(path))
+                    return new GameLaunchTarget(path, dir, IsSmapi: true);
+            }
         }
 
-        // Dự phòng bản gốc Stardew Valley.exe nếu chưa cài SMAPI
+        // Dự phòng bản gốc nếu chưa cài SMAPI
         foreach (var dir in candidates)
         {
-            var vanillaExe = Path.Combine(dir, "Stardew Valley.exe");
-            if (File.Exists(vanillaExe))
-                return new GameLaunchTarget(vanillaExe, dir, IsSmapi: false);
+            foreach (var exeName in vanillaNames)
+            {
+                var path = Path.Combine(dir, exeName);
+                if (File.Exists(path))
+                    return new GameLaunchTarget(path, dir, IsSmapi: false);
+            }
         }
 
         return null;
@@ -69,11 +82,23 @@ public sealed class GameLauncherService
         if (!File.Exists(target.ExecutablePath))
             throw new FileNotFoundException("Không tìm thấy tệp khởi chạy game.", target.ExecutablePath);
 
+        if (OperatingSystem.IsMacOS())
+        {
+            Process.Start(new ProcessStartInfo
+            {
+                FileName = "open",
+                ArgumentList = { "-a", "Terminal", target.ExecutablePath },
+                WorkingDirectory = target.GameFolderPath,
+                UseShellExecute = false
+            });
+            return;
+        }
+
         Process.Start(new ProcessStartInfo
         {
             FileName = target.ExecutablePath,
             WorkingDirectory = target.GameFolderPath,
-            UseShellExecute = true
+            UseShellExecute = OperatingSystem.IsWindows()
         });
     }
 }

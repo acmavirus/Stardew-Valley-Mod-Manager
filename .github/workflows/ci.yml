@@ -1,4 +1,4 @@
-name: CI Build & Test
+name: CI Build & Test (Cross-Platform)
 
 on:
   push:
@@ -8,7 +8,11 @@ on:
 
 jobs:
   build-and-test:
-    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ windows-latest, ubuntu-latest, macos-latest ]
+    runs-on: ${{ matrix.os }}
 
     steps:
       - name: Checkout source

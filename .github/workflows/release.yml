@@ -1,4 +1,4 @@
-name: Build & Publish Release
+name: Build & Publish Multi-Platform Release
 
 on:
   push:
@@ -20,51 +20,50 @@ permissions:
   contents: write
 
 jobs:
-  release-windows:
-    name: Build Installer & Release (Windows x64)
-    runs-on: windows-latest
-
+  prepare:
+    name: Prepare Version Metadata
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.meta.outputs.tag }}
+      version: ${{ steps.meta.outputs.version }}
+      numeric_version: ${{ steps.meta.outputs.numeric_version }}
     steps:
-      - name: Checkout source
-        uses: actions/checkout@v4
-
-      - name: Determine release tag & version
+      - name: Resolve tag & verify secret
         id: meta
-        shell: pwsh
-        run: |
-          if ("${{ github.event_name }}" -eq "workflow_dispatch") {
-            $tag = "${{ inputs.tag }}".Trim()
-          } else {
-            $tag = "${{ github.ref_name }}".Trim()
-          }
-          if (-not $tag.StartsWith("v")) {
-            $tag = "v$tag"
-          }
-          $ver = $tag.TrimStart("v")
-          if ($ver -notmatch '^\d+\.\d+\.\d+') {
-            throw "Tag không hợp lệ: '$tag'. Hãy dùng định dạng SemVer như v1.2.0"
-          }
-          echo "tag=$tag" >> $env:GITHUB_OUTPUT
-          echo "version=$ver" >> $env:GITHUB_OUTPUT
-          Write-Output "Release Tag: $tag | Version: $ver"
-
-      - name: Verify APP_CLIENT_SECRET is configured
         shell: pwsh
         env:
           APP_CLIENT_SECRET: ${{ secrets.APP_CLIENT_SECRET }}
         run: |
           if ([string]::IsNullOrWhiteSpace($env:APP_CLIENT_SECRET)) {
-            throw "Thiếu GitHub Secret 'APP_CLIENT_SECRET'. Hãy vào Settings -> Secrets and variables -> Actions -> New repository secret để thêm APP_CLIENT_SECRET (trùng với giá trị trong /opt/api.thuc.app/.env trên VPS)."
+            throw "Thiếu GitHub Secret 'APP_CLIENT_SECRET'. Hãy thêm tại Settings -> Secrets and variables -> Actions."
           }
-          Write-Output "APP_CLIENT_SECRET verified (present)."
+          if ("${{ github.event_name }}" -eq "workflow_dispatch") {
+            $tag = "${{ inputs.tag }}".Trim()
+          } else {
+            $tag = "${{ github.ref_name }}".Trim()
+          }
+          if (-not $tag.StartsWith("v")) { $tag = "v$tag" }
+          $ver = $tag.TrimStart("v")
+          if ($ver -notmatch '^\d+\.\d+\.\d+') {
+            throw "Tag không hợp lệ: '$tag'. Dùng định dạng SemVer như v1.2.0"
+          }
+          $num = ($ver -split '-')[0]
+          echo "tag=$tag" >> $env:GITHUB_OUTPUT
+          echo "version=$ver" >> $env:GITHUB_OUTPUT
+          echo "numeric_version=$num" >> $env:GITHUB_OUTPUT
 
-      - name: Setup .NET 8
-        uses: actions/setup-dotnet@v4
+  build-windows:
+    name: Windows (Setup .exe, .msi, ARM64, Portable)
+    needs: prepare
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '8.0.x'
 
-      - name: Ensure Inno Setup 6 is available
-        id: inno
+      - name: Ensure Inno Setup 6 & WiX Toolset
+        id: tools
         shell: pwsh
         run: |
           $candidates = @(
@@ -73,75 +72,193 @@ jobs:
           )
           $iscc = $candidates | Where-Object { Test-Path $_ } | Select-Object -First 1
           if (-not $iscc) {
-            Write-Output "Installing Inno Setup 6 via Chocolatey..."
             choco install innosetup -y --no-progress
             $iscc = $candidates | Where-Object { Test-Path $_ } | Select-Object -First 1
           }
-          if (-not $iscc) {
-            throw "Không tìm thấy ISCC.exe (Inno Setup 6) sau khi cài đặt."
-          }
+          if (-not $iscc) { throw "Không tìm thấy ISCC.exe" }
           echo "iscc=$iscc" >> $env:GITHUB_OUTPUT
-          Write-Output "Using Inno Setup: $iscc"
+          dotnet tool install --global wix --version 5.0.2
 
-      - name: Build & Obfuscate Standalone Files (win-x64)
+      - name: Build Windows x64 Standalone + Setup.exe + MSI
         shell: pwsh
         env:
           APP_CLIENT_SECRET: ${{ secrets.APP_CLIENT_SECRET }}
         run: |
-          $ver = "${{ steps.meta.outputs.version }}"
-          & .\scripts\publish-release.ps1 -Version $ver -SelfContained
-
-      - name: Compile Windows Installer (Setup .exe)
-        shell: pwsh
-        run: |
-          $ver = "${{ steps.meta.outputs.version }}"
-          $iscc = "${{ steps.inno.outputs.iscc }}"
-          $srcDir = Join-Path $PWD "publish\win-x64-standalone"
+          $ver = "${{ needs.prepare.outputs.version }}"
+          $num = "${{ needs.prepare.outputs.numeric_version }}"
+          $iscc = "${{ steps.tools.outputs.iscc }}"
           $outDir = Join-Path $PWD "release-assets"
           New-Item -ItemType Directory -Path $outDir -Force | Out-Null
-          & $iscc "/DMyAppVersion=$ver" "/DSourceDir=$srcDir" "/DOutputDir=$outDir" "installer\StardewModManager.iss"
-          if ($LASTEXITCODE -ne 0) { throw "ISCC failed with exit code $LASTEXITCODE" }
 
-      - name: Build & Obfuscate Portable Package (.zip)
+          & .\scripts\publish-release.ps1 -Version $ver -RuntimeIdentifier "win-x64" -SelfContained
+
+          $srcX64 = Join-Path $PWD "publish\win-x64-standalone"
+          & $iscc "/DMyAppVersion=$ver" "/DSourceDir=$srcX64" "/DOutputDir=$outDir" "/DArchTag=x64" "/DArchAllowed=x64compatible" "installer\StardewModManager.iss"
+          if ($LASTEXITCODE -ne 0) { throw "ISCC x64 failed!" }
+
+          $iconPath = Join-Path $PWD "src\StardewModManager.App\Assets\app.ico"
+          $msiOut = Join-Path $outDir "StardewValleyModManager-v$ver-win-x64.msi"
+          wix build installer\StardewModManager.wxs -arch x64 -d "AppVersion=$num.0" -d "SourceDir=$srcX64" -d "IconPath=$iconPath" -o $msiOut
+          if ($LASTEXITCODE -ne 0) { throw "WiX MSI build failed!" }
+
+      - name: Build Windows ARM64 Setup.exe
         shell: pwsh
         env:
           APP_CLIENT_SECRET: ${{ secrets.APP_CLIENT_SECRET }}
         run: |
-          $tag = "${{ steps.meta.outputs.tag }}"
-          $ver = "${{ steps.meta.outputs.version }}"
-          $outZip = Join-Path $PWD "release-assets\StardewValleyModManager-$tag-win-x64-portable.zip"
-          & .\scripts\publish-release.ps1 -Version $ver -SkipTests -OutputZipPath $outZip
+          $ver = "${{ needs.prepare.outputs.version }}"
+          $iscc = "${{ steps.tools.outputs.iscc }}"
+          $outDir = Join-Path $PWD "release-assets"
 
-      - name: Generate SHA256SUMS.txt
+          & .\scripts\publish-release.ps1 -Version $ver -RuntimeIdentifier "win-arm64" -SelfContained -SkipTests
+
+          $srcArm64 = Join-Path $PWD "publish\win-arm64-standalone"
+          & $iscc "/DMyAppVersion=$ver" "/DSourceDir=$srcArm64" "/DOutputDir=$outDir" "/DArchTag=arm64" "/DArchAllowed=arm64" "installer\StardewModManager.iss"
+          if ($LASTEXITCODE -ne 0) { throw "ISCC arm64 failed!" }
+
+      - name: Build Windows x64 Portable (.zip)
+        shell: pwsh
+        env:
+          APP_CLIENT_SECRET: ${{ secrets.APP_CLIENT_SECRET }}
+        run: |
+          $ver = "${{ needs.prepare.outputs.version }}"
+          $zipOut = Join-Path $PWD "release-assets\StardewValleyModManager-v$ver-win-x64-portable.zip"
+          & .\scripts\publish-release.ps1 -Version $ver -RuntimeIdentifier "win-x64" -SkipTests -OutputZipPath $zipOut
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: assets-windows
+          path: release-assets/*
+
+  build-macos:
+    name: macOS (Apple Silicon arm64 .dmg & Intel x64 .dmg)
+    needs: prepare
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Restore tools & inject HMAC signing key
+        shell: pwsh
+        env:
+          APP_CLIENT_SECRET: ${{ secrets.APP_CLIENT_SECRET }}
+        run: |
+          dotnet tool restore
+          & ./scripts/sync-signing-key.ps1
+          dotnet test -c Release
+
+      - name: Package macOS arm64 & x64 DMG
+        shell: bash
+        run: |
+          chmod +x scripts/package-macos.sh
+          ./scripts/package-macos.sh "${{ needs.prepare.outputs.version }}" osx-arm64 arm64
+          ./scripts/package-macos.sh "${{ needs.prepare.outputs.version }}" osx-x64 x64
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: assets-macos
+          path: release-assets/*
+
+  build-linux:
+    name: Linux & Steam Deck (.deb x64/arm64, .AppImage, .tar.gz)
+    needs: prepare
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Restore tools & inject HMAC signing key
+        shell: pwsh
+        env:
+          APP_CLIENT_SECRET: ${{ secrets.APP_CLIENT_SECRET }}
+        run: |
+          dotnet tool restore
+          & ./scripts/sync-signing-key.ps1
+          dotnet test -c Release
+
+      - name: Package Linux x64 (.deb, .AppImage, .tar.gz) & arm64 (.deb)
+        shell: bash
+        run: |
+          chmod +x scripts/package-linux.sh
+          ./scripts/package-linux.sh "${{ needs.prepare.outputs.version }}" linux-x64 amd64 true
+          ./scripts/package-linux.sh "${{ needs.prepare.outputs.version }}" linux-arm64 arm64 false
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: assets-linux
+          path: release-assets/*
+
+  publish-release:
+    name: Publish Unified GitHub Release
+    needs: [ prepare, build-windows, build-macos, build-linux ]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: all-assets
+          merge-multiple: true
+
+      - name: Generate SHA256SUMS.txt & latest.json
         shell: pwsh
         run: |
-          $files = Get-ChildItem -Path "release-assets\*" -Include "*.exe", "*.zip" | Sort-Object Name
-          $lines = foreach ($f in $files) {
+          $tag = "${{ needs.prepare.outputs.tag }}"
+          $ver = "${{ needs.prepare.outputs.version }}"
+          $repo = "${{ github.repository }}"
+          $files = Get-ChildItem -Path "all-assets" -File | Sort-Object Name
+
+          $sumLines = New-Object System.Collections.Generic.List[string]
+          $platforms = [ordered]@{}
+
+          foreach ($f in $files) {
             $hash = (Get-FileHash -Path $f.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
-            "$hash  $($f.Name)"
+            $sumLines.Add("$hash  $($f.Name)")
+            $platforms[$f.Name] = [ordered]@{
+              url = "https://github.com/$repo/releases/download/$tag/$($f.Name)"
+              sizeBytes = $f.Length
+              sha256 = $hash
+            }
           }
-          $outFile = "release-assets\SHA256SUMS.txt"
-          [System.IO.File]::WriteAllLines((Join-Path $PWD $outFile), $lines, [System.Text.UTF8Encoding]::new($false))
-          Get-Content $outFile
+
+          [System.IO.File]::WriteAllLines((Join-Path $PWD "all-assets/SHA256SUMS.txt"), $sumLines, [System.Text.UTF8Encoding]::new($false))
+
+          $manifest = [ordered]@{
+            version = $ver
+            tag = $tag
+            publishedAt = (Get-Date).ToUniversalTime().ToString("o")
+            assets = $platforms
+          }
+          $manifestJson = $manifest | ConvertTo-Json -Depth 5
+          [System.IO.File]::WriteAllText((Join-Path $PWD "all-assets/latest.json"), $manifestJson, [System.Text.UTF8Encoding]::new($false))
+
+          Get-Content "all-assets/SHA256SUMS.txt"
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ steps.meta.outputs.tag }}
-          name: Stardew Valley Mod Manager ${{ steps.meta.outputs.tag }}
-          prerelease: ${{ inputs.prerelease || contains(steps.meta.outputs.tag, '-') }}
+          tag_name: ${{ needs.prepare.outputs.tag }}
+          name: Stardew Valley Mod Manager ${{ needs.prepare.outputs.tag }}
+          prerelease: ${{ inputs.prerelease || contains(needs.prepare.outputs.tag, '-') }}
           generate_release_notes: true
           body: |
-            ## Stardew Valley Mod Manager ${{ steps.meta.outputs.tag }}
+            ## Stardew Valley Mod Manager ${{ needs.prepare.outputs.tag }}
 
-            ### Hướng dẫn tải về & cài đặt (Windows 64-bit)
-            1. **`StardewValleyModManager-Setup-${{ steps.meta.outputs.tag }}-win-x64.exe`** *(Bản cài đặt — Khuyên dùng)*:
-               - Tải về và chạy trực tiếp để cài đặt như phần mềm Windows chuẩn (tạo sẵn lối tắt Desktop & Start Menu, gỡ cài đặt trong Apps & Features).
-               - Đã tích hợp sẵn .NET 8 Runtime, không cần cài thêm bất kỳ thành phần phụ nào.
-            2. **`StardewValleyModManager-${{ steps.meta.outputs.tag }}-win-x64-portable.zip`** *(Bản chạy không cần cài đặt)*:
-               - Gọn nhẹ (~5.5 MB), dành cho máy đã cài sẵn [.NET 8 Desktop Runtime](https://dotnet.microsoft.com/en-us/download/dotnet/8.0).
-            3. **`SHA256SUMS.txt`**: Mã kiểm tra toàn vẹn SHA-256 của các tệp phát hành.
+            Ứng dụng quản lý mod Stardew Valley (SMAPI) đa nền tảng (**Windows, macOS, Linux & Steam Deck**) với giao diện đậm chất Stardew Valley.
+
+            ### Chọn gói tải về phù hợp
+            | Hệ điều hành | Tệp khuyên dùng | Ghi chú |
+            |---|---|---|
+            | **Windows (64-bit)** | `StardewValleyModManager-v${{ needs.prepare.outputs.version }}-win-x64-setup.exe` | Bộ cài đặt chuẩn Windows (tích hợp sẵn .NET 8) |
+            | **Windows (MSI)** | `StardewValleyModManager-v${{ needs.prepare.outputs.version }}-win-x64.msi` | Gói Microsoft Installer (MSI) |
+            | **Windows ARM64** | `StardewValleyModManager-v${{ needs.prepare.outputs.version }}-win-arm64-setup.exe` | Máy Windows chip Snapdragon / ARM64 |
+            | **Windows Portable** | `StardewValleyModManager-v${{ needs.prepare.outputs.version }}-win-x64-portable.zip` | Giải nén chạy ngay (cần .NET 8 Runtime) |
+            | **macOS Apple Silicon (M1–M4)** | `StardewValleyModManager-v${{ needs.prepare.outputs.version }}-macos-arm64.dmg` | Kéo ứng dụng vào Applications |
+            | **macOS Intel** | `StardewValleyModManager-v${{ needs.prepare.outputs.version }}-macos-x64.dmg` | Kéo ứng dụng vào Applications |
+            | **Steam Deck / Linux phổ thông** | `StardewValleyModManager-v${{ needs.prepare.outputs.version }}-linux-x64.AppImage` | Cấp quyền thực thi (`chmod +x`) và chạy ngay |
+            | **Ubuntu / Debian (x64 & arm64)** | `StardewValleyModManager-v${{ needs.prepare.outputs.version }}-linux-x64.deb` / `...-arm64.deb` | Cài bằng `sudo apt install ./StardewValleyModManager-*.deb` |
+            | **Kiểm tra toàn vẹn** | `SHA256SUMS.txt` & `latest.json` | Đối chiếu mã băm SHA-256 |
           files: |
-            release-assets/*.exe
-            release-assets/*.zip
-            release-assets/SHA256SUMS.txt
+            all-assets/*

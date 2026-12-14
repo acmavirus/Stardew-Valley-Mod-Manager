@@ -12,10 +12,15 @@
   <Var name="OptimizeMethods" value="true" />
   <Var name="SuppressIldasm" value="true" />
 
-  <Module file="$(InPath)\StardewModManager.Core.dll">
+  <Module file="$(InPath)/StardewModManager.Core.dll">
     <!-- Giữ tên property DTO để System.Text.Json serialize/deserialize chính xác -->
     <SkipNamespace name="StardewModManager.Core.Models" />
   </Module>
 
-  <Module file="$(InPath)\StardewModManager.App.dll" />
+  <Module file="$(InPath)/StardewModManager.App.dll">
+    <!-- Giữ các lớp XAMLIL đã biên dịch của Avalonia để UI khởi động ổn định -->
+    <SkipType name="StardewModManager.App.App" />
+    <SkipNamespace name="StardewModManager.App.Views" />
+    <SkipNamespace name="CompiledAvaloniaXaml" />
+  </Module>
 </Obfuscator>

@@ -1,3 +1,4 @@
+using System.Runtime.Versioning;
 using Microsoft.Win32;
 
 namespace StardewModManager.App.Services;
@@ -5,6 +6,15 @@ namespace StardewModManager.App.Services;
 public sealed class WindowsGameRegistryReader
 {
     public (List<string> SteamRoots, List<string> GameFolders) ReadInstalledPaths()
+    {
+        if (!OperatingSystem.IsWindows())
+            return (new List<string>(), new List<string>());
+
+        return ReadWindowsRegistryPaths();
+    }
+
+    [SupportedOSPlatform("windows")]
+    private static (List<string> SteamRoots, List<string> GameFolders) ReadWindowsRegistryPaths()
     {
         var steamRoots = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var gameFolders = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -21,20 +31,16 @@ public sealed class WindowsGameRegistryReader
                 gameFolders.Add(path.Replace('/', '\\').Trim());
         }
 
-        // 1. Steam install paths
         AddSteam(ReadRegistryValue(Registry.CurrentUser, @"Software\Valve\Steam", "SteamPath"));
         AddSteam(ReadRegistryValue(Registry.LocalMachine, @"SOFTWARE\WOW6432Node\Valve\Steam", "InstallPath"));
         AddSteam(ReadRegistryValue(Registry.LocalMachine, @"SOFTWARE\Valve\Steam", "InstallPath"));
 
-        // 2. Steam App 413150 (Stardew Valley)
         AddGame(ReadRegistryValue(Registry.LocalMachine, @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\Steam App 413150", "InstallLocation"));
         AddGame(ReadRegistryValue(Registry.LocalMachine, @"SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\Steam App 413150", "InstallLocation"));
 
-        // 3. GOG Galaxy Stardew Valley (1453375253)
         AddGame(ReadRegistryValue(Registry.LocalMachine, @"SOFTWARE\WOW6432Node\GOG.com\Games\1453375253", "path"));
         AddGame(ReadRegistryValue(Registry.LocalMachine, @"SOFTWARE\GOG.com\Games\1453375253", "path"));
 
-        // 4. Quét các mục Uninstall có tên chứa "Stardew Valley"
         ScanUninstallRoot(Registry.LocalMachine, @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall", AddGame);
         ScanUninstallRoot(Registry.LocalMachine, @"SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall", AddGame);
         ScanUninstallRoot(Registry.CurrentUser, @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall", AddGame);
@@ -42,6 +48,7 @@ public sealed class WindowsGameRegistryReader
         return (steamRoots.ToList(), gameFolders.ToList());
     }
 
+    [SupportedOSPlatform("windows")]
     private static string? ReadRegistryValue(RegistryKey root, string subKeyPath, string valueName)
     {
         try
@@ -55,6 +62,7 @@ public sealed class WindowsGameRegistryReader
         }
     }
 
+    [SupportedOSPlatform("windows")]
     private static void ScanUninstallRoot(RegistryKey root, string uninstallPath, Action<string?> onFound)
     {
         try

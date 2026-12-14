@@ -1,4 +1,4 @@
-﻿; Inno Setup 6 Script - Stardew Valley Mod Manager (Windows x64)
+﻿; Inno Setup 6 Script - Stardew Valley Mod Manager (Windows x64 / arm64)
 #ifndef MyAppVersion
   #define MyAppVersion "1.2.0"
 #endif
@@ -7,6 +7,12 @@
 #endif
 #ifndef OutputDir
   #define OutputDir "..\release-assets"
+#endif
+#ifndef ArchTag
+  #define ArchTag "x64"
+#endif
+#ifndef ArchAllowed
+  #define ArchAllowed "x64compatible"
 #endif
 
 #define MyAppName "Stardew Valley Mod Manager"
@@ -26,12 +32,12 @@ AppUpdatesURL={#MyAppURL}/releases
 DefaultDirName={autopf}\{#MyAppName}
 DefaultGroupName={#MyAppName}
 DisableProgramGroupPage=yes
-ArchitecturesAllowed=x64compatible
-ArchitecturesInstallIn64BitMode=x64compatible
+ArchitecturesAllowed={#ArchAllowed}
+ArchitecturesInstallIn64BitMode={#ArchAllowed}
 PrivilegesRequired=lowest
 PrivilegesRequiredOverridesAllowed=dialog
 OutputDir={#OutputDir}
-OutputBaseFilename=StardewValleyModManager-Setup-v{#MyAppVersion}-win-x64
+OutputBaseFilename=StardewValleyModManager-v{#MyAppVersion}-win-{#ArchTag}-setup
 SetupIconFile=..\src\StardewModManager.App\Assets\app.ico
 UninstallDisplayIcon={app}\{#MyAppExeName}
 UninstallDisplayName={#MyAppName}

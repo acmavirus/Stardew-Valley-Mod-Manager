@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.2.0] - 2026-12-15
+
+### Changed
+- Nâng cấp toàn bộ tầng giao diện sang **Avalonia UI 11 (.NET 8 đa nền tảng)** giữ nguyên phong cách Stardew Valley (khung gỗ ấm, giấy da cổ điển, bo góc mịn, không nhấp nháy, giải mã ảnh WebP gốc qua Skia).
+- Hỗ trợ đa hệ điều hành cho tự động dò thư mục game, khởi chạy SMAPI, mở trình cài SMAPI và gỡ cài đặt an toàn vào Thùng rác trên **Windows, macOS và Linux / Steam Deck**.
+
+### Added
+- Tự động chuyển đổi mod `.zip` dạng XNB cũ thành gói Content Patcher (`[CP]`) chuẩn SMAPI.
+- Tự động nhận diện và khởi chạy bộ cài SMAPI khi kéo-thả tệp `.zip` bộ cài SMAPI.
+- Nút **`▶ Chơi game`** khởi chạy trực tiếp qua SMAPI và nút **`Kiểm tra cập nhật`** qua máy chủ API bảo mật `https://api.thuc.app` (chữ ký HMAC-SHA256 + chống replay, gỡ bỏ hoàn toàn Nexus API Key khỏi ứng dụng client).
+- Pipeline **GitHub Actions đa nền tảng** tự động phát hành đồng thời trên **Windows** (`x64-setup.exe`, `x64.msi`, `arm64-setup.exe`, `portable.zip`), **macOS** (`arm64.dmg`, `x64.dmg`) và **Linux / Steam Deck** (`x64.deb`, `arm64.deb`, `x64.AppImage`, `x64.tar.gz`) kèm mã hóa Obfuscar, `SHA256SUMS.txt` và `latest.json`.
+
 ## [1.1.0] - 2026-12-15
 
 ### Added

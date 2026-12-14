@@ -1,5 +1,6 @@
 param(
     [string]$Version = "1.2.0",
+    [string]$RuntimeIdentifier = "win-x64",
     [switch]$SelfContained,
     [switch]$SkipTests,
     [string]$OutputZipPath = ""
@@ -15,7 +16,7 @@ if ($cleanVersion -notmatch '^\d+\.\d+\.\d+') {
 }
 $numericVersion = ($cleanVersion -split '-')[0]
 
-Write-Output "=== 1. Khoi phuc cong cu & dong bo khoa ky HMAC (v$cleanVersion) ==="
+Write-Output "=== 1. Khoi phuc cong cu & dong bo khoa ky HMAC (v$cleanVersion, $RuntimeIdentifier) ==="
 dotnet tool restore
 if ($LASTEXITCODE -ne 0) { throw "dotnet tool restore failed!" }
 
@@ -28,17 +29,17 @@ if (-not $SkipTests) {
 }
 
 $flavor = if ($SelfContained) { "standalone" } else { "portable" }
-$PublishDir = Join-Path $RepoRoot "publish\win-x64-$flavor"
-$ObfOutDir = Join-Path $RepoRoot "publish\_obf_temp_$flavor"
+$PublishDir = Join-Path $RepoRoot "publish\$RuntimeIdentifier-$flavor"
+$ObfOutDir = Join-Path $RepoRoot "publish\_obf_temp_$RuntimeIdentifier-$flavor"
 if (Test-Path $PublishDir) { Remove-Item -Recurse -Force $PublishDir }
 if (Test-Path $ObfOutDir) { Remove-Item -Recurse -Force $ObfOutDir }
 
 $scArg = if ($SelfContained) { "true" } else { "false" }
 
-Write-Output "=== 3. Publish ban Release ($flavor, win-x64, khong PDB) ==="
+Write-Output "=== 3. Publish ban Release ($RuntimeIdentifier-$flavor, khong PDB) ==="
 dotnet publish src\StardewModManager.App\StardewModManager.App.csproj `
     -c Release `
-    -r win-x64 `
+    -r $RuntimeIdentifier `
     --self-contained $scArg `
     -p:Version=$cleanVersion `
     -p:AssemblyVersion=$numericVersion.0 `
@@ -46,16 +47,16 @@ dotnet publish src\StardewModManager.App\StardewModManager.App.csproj `
     -p:PublishSingleFile=false `
     -p:PublishReadyToRun=false `
     -o $PublishDir
-if ($LASTEXITCODE -ne 0) { throw "Release publish ($flavor) failed!" }
+if ($LASTEXITCODE -ne 0) { throw "Release publish ($RuntimeIdentifier-$flavor) failed!" }
 
 Write-Output "=== 4. Ma hoa IL & an chuoi bang Obfuscar ==="
-$obfConfigPath = Join-Path $RepoRoot "publish\_obfuscar.$flavor.xml"
+$obfConfigPath = Join-Path $RepoRoot "publish\_obfuscar.$RuntimeIdentifier-$flavor.xml"
 $obfTemplate = Get-Content (Join-Path $RepoRoot "obfuscar.xml") -Raw
 $obfXml = $obfTemplate.Replace('$(InPath)', $PublishDir).Replace('$(OutPath)', $ObfOutDir)
 [System.IO.File]::WriteAllText($obfConfigPath, $obfXml, [System.Text.UTF8Encoding]::new($false))
 
 dotnet tool run obfuscar.console $obfConfigPath
-if ($LASTEXITCODE -ne 0) { throw "Obfuscar ($flavor) failed!" }
+if ($LASTEXITCODE -ne 0) { throw "Obfuscar ($RuntimeIdentifier-$flavor) failed!" }
 
 Copy-Item -Force (Join-Path $ObfOutDir "StardewModManager.Core.dll") (Join-Path $PublishDir "StardewModManager.Core.dll")
 Copy-Item -Force (Join-Path $ObfOutDir "StardewModManager.App.dll") (Join-Path $PublishDir "StardewModManager.App.dll")
@@ -65,8 +66,10 @@ Remove-Item -Force $obfConfigPath -ErrorAction SilentlyContinue
 Get-ChildItem -Path $PublishDir -Filter "*.pdb" -Recurse | Remove-Item -Force -ErrorAction SilentlyContinue
 
 $exePath = Join-Path $PublishDir "StardewModManager.App.exe"
-$exeHash = (Get-FileHash -Path $exePath -Algorithm SHA256).Hash
-Write-Output "EXE ($flavor) SHA-256: $exeHash"
+if (Test-Path $exePath) {
+    $exeHash = (Get-FileHash -Path $exePath -Algorithm SHA256).Hash
+    Write-Output "EXE ($RuntimeIdentifier-$flavor) SHA-256: $exeHash"
+}
 
 if (-not [string]::IsNullOrWhiteSpace($OutputZipPath)) {
     $zipDir = Split-Path -Parent $OutputZipPath
@@ -76,8 +79,8 @@ if (-not [string]::IsNullOrWhiteSpace($OutputZipPath)) {
     if (Test-Path $OutputZipPath) { Remove-Item -Force $OutputZipPath }
     Compress-Archive -Path (Join-Path $PublishDir "*") -DestinationPath $OutputZipPath -CompressionLevel Optimal
     $zipHash = (Get-FileHash -Path $OutputZipPath -Algorithm SHA256).Hash
-    Write-Output "ZIP ($flavor): $OutputZipPath"
-    Write-Output "ZIP ($flavor) SHA-256: $zipHash"
+    Write-Output "ZIP ($RuntimeIdentifier-$flavor): $OutputZipPath"
+    Write-Output "ZIP ($RuntimeIdentifier-$flavor) SHA-256: $zipHash"
 }
 
-Write-Output "=== HOAN TAT PUBLISH ($flavor) ==="
+Write-Output "=== HOAN TAT PUBLISH ($RuntimeIdentifier-$flavor) ==="

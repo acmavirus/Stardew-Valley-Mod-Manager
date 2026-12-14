@@ -73,7 +73,7 @@ public sealed partial class ModsPathDetector
                 GameFolderPath = normalizedGameDir,
                 ModsFolderPath = modsDir,
                 ModsFolderExists = Directory.Exists(modsDir),
-                HasSmapi = File.Exists(Path.Combine(normalizedGameDir, "StardewModdingAPI.exe")),
+                HasSmapi = HasSmapiExecutable(normalizedGameDir),
                 Source = source
             });
         }
@@ -97,7 +97,7 @@ public sealed partial class ModsPathDetector
                 GameFolderPath = parentGameDir,
                 ModsFolderPath = normalizedMods,
                 ModsFolderExists = true,
-                HasSmapi = File.Exists(Path.Combine(parentGameDir, "StardewModdingAPI.exe")),
+                HasSmapi = HasSmapiExecutable(parentGameDir),
                 Source = source
             });
         }
@@ -116,12 +116,26 @@ public sealed partial class ModsPathDetector
             }
         }
 
-        // 3. Quét Steam roots + libraryfolders.vdf + appmanifest_413150.acf
-        var steamRoots = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        // 3. Quét Steam roots + libraryfolders.vdf + appmanifest_413150.acf (Windows / macOS / Linux)
+        var steamRoots = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var homeDir = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+
+        if (OperatingSystem.IsWindows())
         {
-            @"C:\Program Files (x86)\Steam",
-            @"C:\Program Files\Steam"
-        };
+            steamRoots.Add(@"C:\Program Files (x86)\Steam");
+            steamRoots.Add(@"C:\Program Files\Steam");
+        }
+        else if (OperatingSystem.IsMacOS() && !string.IsNullOrWhiteSpace(homeDir))
+        {
+            steamRoots.Add(Path.Combine(homeDir, "Library", "Application Support", "Steam"));
+        }
+        else if (OperatingSystem.IsLinux() && !string.IsNullOrWhiteSpace(homeDir))
+        {
+            steamRoots.Add(Path.Combine(homeDir, ".local", "share", "Steam"));
+            steamRoots.Add(Path.Combine(homeDir, ".steam", "steam"));
+            steamRoots.Add(Path.Combine(homeDir, ".var", "app", "com.valvesoftware.Steam", ".local", "share", "Steam"));
+        }
+
         if (extraSteamRoots is not null)
         {
             foreach (var root in extraSteamRoots)
@@ -136,24 +150,55 @@ public sealed partial class ModsPathDetector
             foreach (var libraryPath in GetSteamLibraries(steamRoot))
             {
                 var installDirName = TryReadSteamStardewInstallDir(libraryPath) ?? "Stardew Valley";
-                TryAddGameFolder(Path.Combine(libraryPath, "steamapps", "common", installDirName), "Steam");
-                TryAddGameFolder(Path.Combine(libraryPath, "steamapps", "common", "Stardew Valley"), "Steam");
+                var commonInstall = Path.Combine(libraryPath, "steamapps", "common", installDirName);
+                var commonDefault = Path.Combine(libraryPath, "steamapps", "common", "Stardew Valley");
+
+                if (OperatingSystem.IsMacOS())
+                {
+                    TryAddGameFolder(Path.Combine(commonInstall, "Contents", "MacOS"), "Steam (macOS)");
+                    TryAddGameFolder(Path.Combine(commonDefault, "Contents", "MacOS"), "Steam (macOS)");
+                }
+
+                TryAddGameFolder(commonInstall, "Steam");
+                TryAddGameFolder(commonDefault, "Steam");
             }
         }
 
-        // 4. Các đường dẫn phổ biến trên tất cả ổ đĩa cố định (C:, D:, E:, ...)
-        foreach (var driveRoot in GetFixedDriveRoots())
+        // 4. Các đường dẫn phổ biến theo từng hệ điều hành
+        if (OperatingSystem.IsWindows())
         {
-            TryAddGameFolder(Path.Combine(driveRoot, "Program Files (x86)", "Steam", "steamapps", "common", "Stardew Valley"), "Steam");
-            TryAddGameFolder(Path.Combine(driveRoot, "Program Files", "Steam", "steamapps", "common", "Stardew Valley"), "Steam");
-            TryAddGameFolder(Path.Combine(driveRoot, "SteamLibrary", "steamapps", "common", "Stardew Valley"), "Steam");
-            TryAddGameFolder(Path.Combine(driveRoot, "Steam", "steamapps", "common", "Stardew Valley"), "Steam");
-            TryAddGameFolder(Path.Combine(driveRoot, "Program Files (x86)", "GOG Galaxy", "Games", "Stardew Valley"), "GOG");
-            TryAddGameFolder(Path.Combine(driveRoot, "GOG Games", "Stardew Valley"), "GOG");
-            TryAddGameFolder(Path.Combine(driveRoot, "XboxGames", "Stardew Valley", "Content"), "Xbox / Game Pass");
-            TryAddGameFolder(Path.Combine(driveRoot, "Games", "Stardew Valley"), "Thư mục Games");
-            TryAddGameFolder(Path.Combine(driveRoot, "Game", "Stardew Valley"), "Thư mục Game");
-            TryAddGameFolder(Path.Combine(driveRoot, "Stardew Valley"), "Thư mục gốc ổ đĩa");
+            foreach (var driveRoot in GetFixedDriveRoots())
+            {
+                TryAddGameFolder(Path.Combine(driveRoot, "Program Files (x86)", "Steam", "steamapps", "common", "Stardew Valley"), "Steam");
+                TryAddGameFolder(Path.Combine(driveRoot, "Program Files", "Steam", "steamapps", "common", "Stardew Valley"), "Steam");
+                TryAddGameFolder(Path.Combine(driveRoot, "SteamLibrary", "steamapps", "common", "Stardew Valley"), "Steam");
+                TryAddGameFolder(Path.Combine(driveRoot, "Steam", "steamapps", "common", "Stardew Valley"), "Steam");
+                TryAddGameFolder(Path.Combine(driveRoot, "Program Files (x86)", "GOG Galaxy", "Games", "Stardew Valley"), "GOG");
+                TryAddGameFolder(Path.Combine(driveRoot, "GOG Games", "Stardew Valley"), "GOG");
+                TryAddGameFolder(Path.Combine(driveRoot, "XboxGames", "Stardew Valley", "Content"), "Xbox / Game Pass");
+                TryAddGameFolder(Path.Combine(driveRoot, "Games", "Stardew Valley"), "Thư mục Games");
+                TryAddGameFolder(Path.Combine(driveRoot, "Game", "Stardew Valley"), "Thư mục Game");
+                TryAddGameFolder(Path.Combine(driveRoot, "Stardew Valley"), "Thư mục gốc ổ đĩa");
+            }
+        }
+        else if (OperatingSystem.IsMacOS())
+        {
+            TryAddGameFolder("/Applications/Stardew Valley.app/Contents/MacOS", "GOG / Applications (macOS)");
+            if (!string.IsNullOrWhiteSpace(homeDir))
+            {
+                TryAddGameFolder(Path.Combine(homeDir, "Applications", "Stardew Valley.app", "Contents", "MacOS"), "Applications (macOS)");
+                TryAddGameFolder(Path.Combine(homeDir, "GOG Games", "Stardew Valley", "Contents", "MacOS"), "GOG (macOS)");
+            }
+        }
+        else if (OperatingSystem.IsLinux())
+        {
+            if (!string.IsNullOrWhiteSpace(homeDir))
+            {
+                TryAddGameFolder(Path.Combine(homeDir, "GOG Games", "Stardew Valley", "game"), "GOG (Linux)");
+                TryAddGameFolder(Path.Combine(homeDir, "Games", "Stardew Valley"), "Thư mục Games");
+            }
+            // Hỗ trợ thẻ nhớ microSD trên Steam Deck
+            TryAddGameFolder("/run/media/mmcblk0p1/steamapps/common/Stardew Valley", "Steam Deck SD Card");
         }
 
         return found
@@ -197,7 +242,15 @@ public sealed partial class ModsPathDetector
 
         return File.Exists(Path.Combine(directoryPath, "Stardew Valley.exe")) ||
                File.Exists(Path.Combine(directoryPath, "StardewModdingAPI.exe")) ||
-               File.Exists(Path.Combine(directoryPath, "Stardew Valley.dll"));
+               File.Exists(Path.Combine(directoryPath, "Stardew Valley.dll")) ||
+               File.Exists(Path.Combine(directoryPath, "StardewModdingAPI")) ||
+               File.Exists(Path.Combine(directoryPath, "StardewValley"));
+    }
+
+    public static bool HasSmapiExecutable(string directoryPath)
+    {
+        return File.Exists(Path.Combine(directoryPath, "StardewModdingAPI.exe")) ||
+               File.Exists(Path.Combine(directoryPath, "StardewModdingAPI"));
     }
 
     public static string? TryReadModsPathFromSmapiLog(string? smapiLogFilePath)
@@ -234,8 +287,14 @@ public sealed partial class ModsPathDetector
 
     private static string GetDefaultSmapiLogPath()
     {
-        var appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
-        return Path.Combine(appData, "StardewValley", "ErrorLogs", "SMAPI-latest.txt");
+        if (OperatingSystem.IsWindows())
+        {
+            var appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+            return Path.Combine(appData, "StardewValley", "ErrorLogs", "SMAPI-latest.txt");
+        }
+
+        var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        return Path.Combine(home, ".config", "StardewValley", "ErrorLogs", "SMAPI-latest.txt");
     }
 
     private static List<string> BuildDefaultDeepScanRoots()
@@ -254,10 +313,22 @@ public sealed partial class ModsPathDetector
         AddRoot(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads"));
         AddRoot(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments));
 
-        // Sau đó quét các ổ đĩa cố định
-        foreach (var driveRoot in GetFixedDriveRoots())
+        if (OperatingSystem.IsWindows())
         {
-            AddRoot(driveRoot);
+            foreach (var driveRoot in GetFixedDriveRoots())
+                AddRoot(driveRoot);
+        }
+        else if (OperatingSystem.IsMacOS())
+        {
+            AddRoot("/Applications");
+            AddRoot(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Library", "Application Support", "Steam"));
+        }
+        else if (OperatingSystem.IsLinux())
+        {
+            var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+            AddRoot(Path.Combine(home, ".local", "share", "Steam"));
+            AddRoot(Path.Combine(home, "Games"));
+            AddRoot("/run/media");
         }
 
         return roots;
@@ -286,7 +357,7 @@ public sealed partial class ModsPathDetector
                     GameFolderPath = normalized,
                     ModsFolderPath = modsDir,
                     ModsFolderExists = Directory.Exists(modsDir),
-                    HasSmapi = File.Exists(Path.Combine(normalized, "StardewModdingAPI.exe")),
+                    HasSmapi = HasSmapiExecutable(normalized),
                     Source = "Quét ổ đĩa"
                 });
             }

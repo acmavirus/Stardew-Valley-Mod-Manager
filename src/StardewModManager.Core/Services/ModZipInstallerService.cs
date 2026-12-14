@@ -365,8 +365,15 @@ public sealed class ModZipInstallerService
 
     private static string? FindSmapiWindowsInstallerBat(string directory)
     {
-        return Directory.EnumerateFiles(directory, "*", SearchOption.AllDirectories)
-            .FirstOrDefault(f => string.Equals(Path.GetFileName(f), "install on Windows.bat", StringComparison.OrdinalIgnoreCase));
+        var preferredName = OperatingSystem.IsMacOS()
+            ? "install on macOS.command"
+            : OperatingSystem.IsLinux()
+                ? "install on Linux.sh"
+                : "install on Windows.bat";
+
+        var files = Directory.EnumerateFiles(directory, "*", SearchOption.AllDirectories).ToList();
+        return files.FirstOrDefault(f => string.Equals(Path.GetFileName(f), preferredName, StringComparison.OrdinalIgnoreCase))
+            ?? files.FirstOrDefault(f => string.Equals(Path.GetFileName(f), "install on Windows.bat", StringComparison.OrdinalIgnoreCase));
     }
 
     private static List<string> FindAllXnbFiles(string directory)
