@@ -61,6 +61,16 @@ if ($LASTEXITCODE -ne 0) { throw "Obfuscar ($RuntimeIdentifier-$flavor) failed!"
 Copy-Item -Force (Join-Path $ObfOutDir "StardewModManager.Core.dll") (Join-Path $PublishDir "StardewModManager.Core.dll")
 Copy-Item -Force (Join-Path $ObfOutDir "StardewModManager.App.dll") (Join-Path $PublishDir "StardewModManager.App.dll")
 
+if (-not $SkipTests) {
+    Write-Output "=== 4b. Kiem chung Unit Test truc tiep tren Core DLL da ma hoa ==="
+    $testBinCore = Join-Path $RepoRoot "tests\StardewModManager.Tests\bin\Release\net8.0\StardewModManager.Core.dll"
+    if (Test-Path $testBinCore) {
+        Copy-Item -Force (Join-Path $PublishDir "StardewModManager.Core.dll") $testBinCore
+        dotnet test tests\StardewModManager.Tests\StardewModManager.Tests.csproj -c Release --no-build
+        if ($LASTEXITCODE -ne 0) { throw "Post-obfuscation unit tests FAILED!" }
+    }
+}
+
 Remove-Item -Recurse -Force $ObfOutDir -ErrorAction SilentlyContinue
 Remove-Item -Force $obfConfigPath -ErrorAction SilentlyContinue
 Get-ChildItem -Path $PublishDir -Filter "*.pdb" -Recurse | Remove-Item -Force -ErrorAction SilentlyContinue

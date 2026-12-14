@@ -1,5 +1,17 @@
 namespace StardewModManager.Core.Models;
 
+public sealed class ModUpdateRequestItem
+{
+    public string id { get; set; } = string.Empty;
+    public string installedVersion { get; set; } = string.Empty;
+    public List<string> updateKeys { get; set; } = new();
+}
+
+public sealed class ModUpdateCheckRequest
+{
+    public List<ModUpdateRequestItem> mods { get; set; } = new();
+}
+
 public sealed class ModUpdateInfo
 {
     public string Id { get; set; } = string.Empty;

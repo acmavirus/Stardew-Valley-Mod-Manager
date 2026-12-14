@@ -109,7 +109,7 @@ public sealed partial class NexusModsService
     {
         var payloadMods = installedMods
             .Where(m => !string.IsNullOrWhiteSpace(m.UniqueId) && !m.HasManifestError)
-            .Select(m => new
+            .Select(m => new ModUpdateRequestItem
             {
                 id = m.UniqueId,
                 installedVersion = m.DisplayVersion == "—" ? string.Empty : m.DisplayVersion,
@@ -129,7 +129,7 @@ public sealed partial class NexusModsService
         }
 
         var requestUri = new Uri(_apiBaseUri, "api/v1/mods/check-updates");
-        var jsonPayload = JsonSerializer.Serialize(new { mods = payloadMods });
+        var jsonPayload = JsonSerializer.Serialize(new ModUpdateCheckRequest { mods = payloadMods });
         var bodyBytes = Encoding.UTF8.GetBytes(jsonPayload);
 
         using var request = new HttpRequestMessage(HttpMethod.Post, requestUri)

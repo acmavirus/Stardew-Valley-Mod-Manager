@@ -3,12 +3,28 @@ using System.Text.RegularExpressions;
 
 namespace StardewModManager.Core.Services;
 
-public sealed record XnbConversionResult(
-    string PackFolderName,
-    string ModDisplayName,
-    string UniqueId,
-    int ConvertedAssetCount,
-    int SkippedDuplicateCount);
+public sealed class XnbConversionResult
+{
+    public string PackFolderName { get; }
+    public string ModDisplayName { get; }
+    public string UniqueId { get; }
+    public int ConvertedAssetCount { get; }
+    public int SkippedDuplicateCount { get; }
+
+    public XnbConversionResult(
+        string packFolderName,
+        string modDisplayName,
+        string uniqueId,
+        int convertedAssetCount,
+        int skippedDuplicateCount)
+    {
+        PackFolderName = packFolderName;
+        ModDisplayName = modDisplayName;
+        UniqueId = uniqueId;
+        ConvertedAssetCount = convertedAssetCount;
+        SkippedDuplicateCount = skippedDuplicateCount;
+    }
+}
 
 public sealed partial class XnbToContentPackConverter
 {

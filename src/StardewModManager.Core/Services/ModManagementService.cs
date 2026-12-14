@@ -2,7 +2,19 @@ using StardewModManager.Core.Models;
 
 namespace StardewModManager.Core.Services;
 
-public sealed record ModActionResult(bool Success, string Message, string? UpdatedFolderPath = null);
+public sealed class ModActionResult
+{
+    public bool Success { get; }
+    public string Message { get; }
+    public string? UpdatedFolderPath { get; }
+
+    public ModActionResult(bool success, string message, string? updatedFolderPath = null)
+    {
+        Success = success;
+        Message = message;
+        UpdatedFolderPath = updatedFolderPath;
+    }
+}
 
 public sealed class ModManagementService
 {

@@ -2,10 +2,19 @@ using System.Diagnostics;
 
 namespace StardewModManager.Core.Services;
 
-public sealed record GameLaunchTarget(
-    string ExecutablePath,
-    string GameFolderPath,
-    bool IsSmapi);
+public sealed class GameLaunchTarget
+{
+    public string ExecutablePath { get; }
+    public string GameFolderPath { get; }
+    public bool IsSmapi { get; }
+
+    public GameLaunchTarget(string executablePath, string gameFolderPath, bool isSmapi)
+    {
+        ExecutablePath = executablePath;
+        GameFolderPath = gameFolderPath;
+        IsSmapi = isSmapi;
+    }
+}
 
 public sealed class GameLauncherService
 {
@@ -56,7 +65,7 @@ public sealed class GameLauncherService
             {
                 var path = Path.Combine(dir, exeName);
                 if (File.Exists(path))
-                    return new GameLaunchTarget(path, dir, IsSmapi: true);
+                    return new GameLaunchTarget(path, dir, isSmapi: true);
             }
         }
 
@@ -67,7 +76,7 @@ public sealed class GameLauncherService
             {
                 var path = Path.Combine(dir, exeName);
                 if (File.Exists(path))
-                    return new GameLaunchTarget(path, dir, IsSmapi: false);
+                    return new GameLaunchTarget(path, dir, isSmapi: false);
             }
         }
 
