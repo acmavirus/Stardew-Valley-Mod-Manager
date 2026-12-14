@@ -17,6 +17,7 @@
     <Version>1.2.0</Version>
     <AssemblyTitle>Stardew Valley Mod Manager</AssemblyTitle>
     <Product>Stardew Valley Mod Manager</Product>
+    <ApplicationIcon>Assets\app.ico</ApplicationIcon>
   </PropertyGroup>
 
   <PropertyGroup Condition="'$(Configuration)' == 'Release'">
